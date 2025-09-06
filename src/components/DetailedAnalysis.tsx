@@ -170,10 +170,10 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
 
         if (input) {
           const canvas = await html2canvas(input, {
-              scale: 2, // Higher scale for better quality
+              scale: 1.5, // Reduced scale to lower file size
               useCORS: true,
           });
-          const imgData = canvas.toDataURL('image/png');
+          const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG with quality 80%
           const pdfWidth = pdf.internal.pageSize.getWidth();
           const pdfHeight = pdf.internal.pageSize.getHeight();
           const imgWidth = canvas.width;
@@ -191,7 +191,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           if (i > 0) {
             pdf.addPage();
           }
-          pdf.addImage(imgData, 'PNG', 10, position, newImgWidth, newImgHeight);
+          pdf.addImage(imgData, 'JPEG', 10, position, newImgWidth, newImgHeight);
         }
       }
 
@@ -378,5 +378,3 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
     </Card>
   );
 }
-
-    
