@@ -40,9 +40,9 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
   const { objectiveAverages, studentMastery } = analysis;
 
   const getProgressColor = (value: number) => {
-    if (value < 40) return "bg-red-500";
-    if (value < masteryThreshold) return "bg-yellow-500";
-    return "bg-green-500";
+    if (value < 40) return "bg-destructive";
+    if (value < masteryThreshold) return "bg-yellow-500"; // Using a specific color as there's no "warning" in theme
+    return "bg-green-500"; // Using a specific color as there's no "success" in theme
   };
 
   return (
