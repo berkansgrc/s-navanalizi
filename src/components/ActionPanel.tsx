@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from 'react';
 import type { LearningObjective, Student } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Download, Send, Sparkles } from 'lucide-react';
-import { getAIInsights } from '@/app/actions';
+import { Download, Send, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Skeleton } from './ui/skeleton';
 
 interface ActionPanelProps {
   objectives: LearningObjective[];
@@ -15,32 +12,7 @@ interface ActionPanelProps {
 }
 
 export function ActionPanel({ objectives, students }: ActionPanelProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [insights, setInsights] = useState('');
   const { toast } = useToast();
-
-  const handleGenerateInsights = async () => {
-    setIsLoading(true);
-    setInsights('');
-    const studentData = JSON.stringify(students.map(s => ({
-      name: s.name,
-      scores: objectives.map(obj => ({
-        objective: obj.name,
-        // Calculate percentage score before sending to AI
-        score: obj.maxScore > 0 ? Math.round(((s.scores[obj.id] || 0) / obj.maxScore) * 100) : 0
-      }))
-    })));
-    const learningObjectives = JSON.stringify(objectives.map(o => o.name));
-
-    const result = await getAIInsights({ studentData, learningObjectives });
-    if (result.success && result.insights) {
-      setInsights(result.insights);
-      toast({ title: 'İçgörüler Oluşturuldu', description: 'Yapay zeka analizi tamamlandı.' });
-    } else {
-      toast({ variant: 'destructive', title: 'Hata', description: result.error });
-    }
-    setIsLoading(false);
-  };
 
   const handleExport = () => {
     const data = { 
@@ -91,37 +63,17 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline">
-          <Sparkles className="h-6 w-6" />
-          Eylemler ve İçgörüler
+          <Settings className="h-6 w-6" />
+          Eylemler
         </CardTitle>
-        <CardDescription>İçgörüler oluşturun, verileri dışa aktarın veya sonuçları gönderin.</CardDescription>
+        <CardDescription>Verileri dışa aktarın veya sonuçları gönderin.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Button onClick={handleGenerateInsights} disabled={isLoading || objectives.length === 0 || students.length === 0} className="w-full">
-          <Sparkles className="mr-2 h-4 w-4" />
-          {isLoading ? 'Oluşturuluyor...' : 'Yapay Zeka İçgörüleri Oluştur'}
-        </Button>
-
-        {isLoading && (
-          <div className="space-y-2 pt-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-3/4" />
-          </div>
-        )}
-
-        {insights && (
-          <div className="p-4 bg-secondary/50 rounded-md border">
-            <h4 className="font-semibold mb-2">Yapay Zeka Destekli İçgörüler:</h4>
-            <div className="prose prose-sm max-w-none text-foreground">{insights}</div>
-          </div>
-        )}
-
         <div className="flex gap-2 pt-4">
-          <Button variant="outline" onClick={handleExport} className="w-full">
+          <Button variant="outline" onClick={handleExport} className="w-full" disabled={objectives.length === 0 && students.length === 0}>
             <Download className="mr-2 h-4 w-4" /> Dışa Aktar
           </Button>
-          <Button variant="outline" onClick={handleFormSubmit} className="w-full">
+          <Button variant="outline" onClick={handleFormSubmit} className="w-full" disabled={objectives.length === 0 && students.length === 0}>
             <Send className="mr-2 h-4 w-4" /> Gönder
           </Button>
         </div>
