@@ -7,7 +7,7 @@ export async function getAIInsights(input: GeneratePerformanceInsightsInput) {
     const result = await generatePerformanceInsights(input);
     return { success: true, insights: result.insights };
   } catch (error) {
-    console.error('Error generating performance insights:', error);
-    return { success: false, error: 'Failed to generate insights. Please try again.' };
+    console.error('Performans içgörüleri oluşturulurken hata oluştu:', error);
+    return { success: false, error: 'İçgörüler oluşturulamadı. Lütfen tekrar deneyin.' };
   }
 }

@@ -32,15 +32,13 @@ const prompt = ai.definePrompt({
   name: 'generatePerformanceInsightsPrompt',
   input: {schema: GeneratePerformanceInsightsInputSchema},
   output: {schema: GeneratePerformanceInsightsOutputSchema},
-  prompt: `You are an AI assistant specialized in analyzing student performance data.
+  prompt: `Sen, öğrenci performans verilerini analiz etme konusunda uzmanlaşmış bir yapay zeka asistanısın.
 
-  You will receive student data and learning objectives. Analyze the data and provide tailored insights,
-  highlighting areas where students need additional support. Focus on providing actionable recommendations
-  for teachers to improve student understanding of the learning objectives.
+  Öğrenci verilerini ve öğrenme hedeflerini alacaksın. Verileri analiz et ve öğrencilerin ek desteğe ihtiyaç duyduğu alanları vurgulayan özel içgörüler sağla. Öğretmenlerin, öğrencilerin öğrenme hedeflerini anlamalarını iyileştirmek için eyleme geçirilebilir öneriler sunmaya odaklan. Çıktı Türkçe olmalı.
 
-  Student Data: {{{studentData}}}
-  Learning Objectives: {{{learningObjectives}}}
-  \n  Based on this data, provide a detailed performance analysis and tailored insights:
+  Öğrenci Verileri: {{{studentData}}}
+  Öğrenme Hedefleri: {{{learningObjectives}}}
+  \n  Bu verilere dayanarak, ayrıntılı bir performans analizi ve özel içgörüler sağla:
   `,
 });
 

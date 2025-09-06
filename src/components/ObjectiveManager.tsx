@@ -25,8 +25,8 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
     if (newObjectiveName.trim() === '') {
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: 'Objective name cannot be empty.',
+        title: 'Hata',
+        description: 'Hedef adı boş olamaz.',
       });
       return;
     }
@@ -39,8 +39,8 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
     setNewObjectiveName('');
     setNewObjectiveDescription('');
     toast({
-      title: 'Success',
-      description: `Objective "${newObjective.name}" added.`,
+      title: 'Başarılı',
+      description: `"${newObjective.name}" hedefi eklendi.`,
     });
   };
 
@@ -49,8 +49,8 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
     setObjectives(objectives.filter(obj => obj.id !== id));
     if (objectiveToRemove) {
       toast({
-        title: 'Objective Removed',
-        description: `"${objectiveToRemove.name}" has been removed.`,
+        title: 'Hedef Kaldırıldı',
+        description: `"${objectiveToRemove.name}" kaldırıldı.`,
       });
     }
   };
@@ -60,39 +60,39 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline">
           <BookMarked className="h-6 w-6" />
-          Learning Objectives
+          Öğrenme Hedefleri
         </CardTitle>
-        <CardDescription>Define the learning goals for your assessment.</CardDescription>
+        <CardDescription>Değerlendirmeniz için öğrenme hedeflerini tanımlayın.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <form onSubmit={handleAddObjective} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="objective-name">Objective Name</Label>
+              <Label htmlFor="objective-name">Hedef Adı</Label>
               <Input
                 id="objective-name"
-                placeholder="e.g., Solving Linear Equations"
+                placeholder="örn. Lineer Denklemleri Çözme"
                 value={newObjectiveName}
                 onChange={e => setNewObjectiveName(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="objective-description">Description (Optional)</Label>
+              <Label htmlFor="objective-description">Açıklama (İsteğe Bağlı)</Label>
               <Input
                 id="objective-description"
-                placeholder="Briefly describe the objective"
+                placeholder="Hedefi kısaca açıklayın"
                 value={newObjectiveDescription}
                 onChange={e => setNewObjectiveDescription(e.target.value)}
               />
             </div>
           </div>
           <Button type="submit" className="w-full sm:w-auto">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add Objective
+            <PlusCircle className="mr-2 h-4 w-4" /> Hedef Ekle
           </Button>
         </form>
 
         <div className="space-y-3">
-            <h3 className="text-sm font-medium text-muted-foreground">Current Objectives</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">Mevcut Hedefler</h3>
             {objectives.length > 0 ? (
                 <ul className="space-y-2">
                 {objectives.map(obj => (
@@ -101,14 +101,14 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
                         <p className="font-semibold">{obj.name}</p>
                         <p className="text-sm text-muted-foreground">{obj.description}</p>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => handleRemoveObjective(obj.id)} aria-label={`Remove ${obj.name}`}>
+                    <Button variant="ghost" size="icon" onClick={() => handleRemoveObjective(obj.id)} aria-label={`${obj.name} hedefini kaldır`}>
                         <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                     </Button>
                     </li>
                 ))}
                 </ul>
             ) : (
-                <p className="text-center text-muted-foreground py-4">No learning objectives defined yet.</p>
+                <p className="text-center text-muted-foreground py-4">Henüz tanımlanmış bir öğrenme hedefi yok.</p>
             )}
         </div>
       </CardContent>

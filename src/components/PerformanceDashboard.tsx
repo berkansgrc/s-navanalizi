@@ -30,7 +30,7 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
       const masteredCount = objectives.reduce((count, obj) => {
         return (student.scores[obj.id] || 0) >= masteryThreshold ? count + 1 : count;
       }, 0);
-      const masteryPercentage = (masteredCount / objectives.length) * 100;
+      const masteryPercentage = objectives.length > 0 ? (masteredCount / objectives.length) * 100 : 0;
       return { name: student.name, mastery: Math.round(masteryPercentage) };
     });
 
@@ -50,13 +50,13 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline">
           <BarChart3 className="h-6 w-6" />
-          Performance Analysis
+          Performans Analizi
         </CardTitle>
-        <CardDescription>Mastery is calculated for scores ≥ {masteryThreshold}.</CardDescription>
+        <CardDescription>Uzmanlık, {masteryThreshold} ve üzeri puanlar için hesaplanır.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div>
-          <h3 className="text-lg font-semibold mb-3">Objective Averages</h3>
+          <h3 className="text-lg font-semibold mb-3">Hedef Ortalamaları</h3>
           <div className="space-y-3">
             {objectiveAverages.length > 0 ? objectiveAverages.map(obj => (
               <div key={obj.name}>
@@ -66,14 +66,14 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
                 </div>
                 <Progress value={obj.average} indicatorClassName={getProgressColor(obj.average)} />
               </div>
-            )) : <p className="text-sm text-muted-foreground text-center">No data to analyze.</p>}
+            )) : <p className="text-sm text-muted-foreground text-center">Analiz edilecek veri yok.</p>}
           </div>
         </div>
 
         <Separator />
 
         <div>
-          <h3 className="text-lg font-semibold mb-3">Student Mastery</h3>
+          <h3 className="text-lg font-semibold mb-3">Öğrenci Uzmanlığı</h3>
           <div className="space-y-3">
             {studentMastery.length > 0 ? studentMastery.map(stu => (
               <div key={stu.name}>
@@ -83,7 +83,7 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
                 </div>
                 <Progress value={stu.mastery} indicatorClassName={getProgressColor(stu.mastery)} />
               </div>
-            )) : <p className="text-sm text-muted-foreground text-center">No data to analyze.</p>}
+            )) : <p className="text-sm text-muted-foreground text-center">Analiz edilecek veri yok.</p>}
           </div>
         </div>
       </CardContent>

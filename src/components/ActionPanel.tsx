@@ -34,9 +34,9 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
     const result = await getAIInsights({ studentData, learningObjectives });
     if (result.success && result.insights) {
       setInsights(result.insights);
-      toast({ title: 'Insights Generated', description: 'AI analysis is complete.' });
+      toast({ title: 'İçgörüler Oluşturuldu', description: 'Yapay zeka analizi tamamlandı.' });
     } else {
-      toast({ variant: 'destructive', title: 'Error', description: result.error });
+      toast({ variant: 'destructive', title: 'Hata', description: result.error });
     }
     setIsLoading(false);
   };
@@ -48,7 +48,7 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
     link.href = jsonString;
     link.download = 'kazanim-vizyon-data.json';
     link.click();
-    toast({ title: 'Data Exported', description: 'Check your downloads folder.' });
+    toast({ title: 'Veriler Dışa Aktarıldı', description: 'İndirilenler klasörünüzü kontrol edin.' });
   };
 
   const handleFormSubmit = async () => {
@@ -58,13 +58,13 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
     if (FORMPSREE_ENDPOINT.includes('YOUR_FORM_ID')) {
       toast({
         variant: 'destructive',
-        title: 'Configuration Needed',
-        description: 'Please update the Formspree endpoint in ActionPanel.tsx.',
+        title: 'Yapılandırma Gerekli',
+        description: 'Lütfen ActionPanel.tsx içindeki Formspree endpointini güncelleyin.',
       });
       return;
     }
 
-    toast({ title: 'Submitting data...' });
+    toast({ title: 'Veriler gönderiliyor...' });
     const formData = { learningObjectives: objectives, students };
     try {
       const response = await fetch(FORMPSREE_ENDPOINT, {
@@ -74,12 +74,12 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
       });
 
       if (response.ok) {
-        toast({ title: 'Success', description: 'Data submitted successfully!' });
+        toast({ title: 'Başarılı', description: 'Veriler başarıyla gönderildi!' });
       } else {
-        throw new Error('Submission failed');
+        throw new Error('Gönderim başarısız');
       }
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Failed to submit data.' });
+      toast({ variant: 'destructive', title: 'Hata', description: 'Veri gönderilemedi.' });
     }
   };
 
@@ -88,14 +88,14 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline">
           <Sparkles className="h-6 w-6" />
-          Actions & Insights
+          Eylemler ve İçgörüler
         </CardTitle>
-        <CardDescription>Generate insights, export data, or submit results.</CardDescription>
+        <CardDescription>İçgörüler oluşturun, verileri dışa aktarın veya sonuçları gönderin.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Button onClick={handleGenerateInsights} disabled={isLoading || objectives.length === 0 || students.length === 0} className="w-full">
           <Sparkles className="mr-2 h-4 w-4" />
-          {isLoading ? 'Generating...' : 'Generate AI Insights'}
+          {isLoading ? 'Oluşturuluyor...' : 'Yapay Zeka İçgörüleri Oluştur'}
         </Button>
 
         {isLoading && (
@@ -108,17 +108,17 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
 
         {insights && (
           <div className="p-4 bg-secondary/50 rounded-md border">
-            <h4 className="font-semibold mb-2">AI-Powered Insights:</h4>
+            <h4 className="font-semibold mb-2">Yapay Zeka Destekli İçgörüler:</h4>
             <div className="prose prose-sm max-w-none text-foreground">{insights}</div>
           </div>
         )}
 
         <div className="flex gap-2 pt-4">
           <Button variant="outline" onClick={handleExport} className="w-full">
-            <Download className="mr-2 h-4 w-4" /> Export
+            <Download className="mr-2 h-4 w-4" /> Dışa Aktar
           </Button>
           <Button variant="outline" onClick={handleFormSubmit} className="w-full">
-            <Send className="mr-2 h-4 w-4" /> Submit
+            <Send className="mr-2 h-4 w-4" /> Gönder
           </Button>
         </div>
       </CardContent>

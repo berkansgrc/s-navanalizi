@@ -17,7 +17,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
   const addStudent = () => {
     const newStudent: Student = {
       id: `stu-${crypto.randomUUID()}`,
-      name: `Student ${students.length + 1}`,
+      name: `Öğrenci ${students.length + 1}`,
       scores: {},
     };
     setStudents([...students, newStudent]);
@@ -47,20 +47,20 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-headline">
           <Users className="h-6 w-6" />
-          Student Data Entry
+          Öğrenci Veri Girişi
         </CardTitle>
-        <CardDescription>Enter student names and their scores for each objective (0-100).</CardDescription>
+        <CardDescription>Öğrenci adlarını ve her bir hedef için puanlarını (0-100) girin.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="w-full overflow-x-auto">
           <Table className="min-w-full">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[200px] min-w-[150px]">Student Name</TableHead>
+                <TableHead className="w-[200px] min-w-[150px]">Öğrenci Adı</TableHead>
                 {objectives.map(obj => (
                   <TableHead key={obj.id} className="text-center min-w-[120px]">{obj.name}</TableHead>
                 ))}
-                <TableHead className="w-[50px] text-right">Actions</TableHead>
+                <TableHead className="w-[50px] text-right">Eylemler</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -68,7 +68,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                 <TableRow key={student.id} className="transition-colors hover:bg-muted/50">
                   <TableCell>
                     <Input
-                      aria-label={`Student name for ${student.name}`}
+                      aria-label={`${student.name} için öğrenci adı`}
                       value={student.name}
                       onChange={e => updateStudentName(student.id, e.target.value)}
                       className="bg-transparent border-none"
@@ -77,7 +77,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                   {objectives.map(obj => (
                     <TableCell key={obj.id} className="text-center">
                       <Input
-                        aria-label={`Score for ${student.name} on ${obj.name}`}
+                        aria-label={`${student.name} öğrencisinin ${obj.name} hedefi için puanı`}
                         type="number"
                         min="0"
                         max="100"
@@ -88,7 +88,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                     </TableCell>
                   ))}
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={() => removeStudent(student.id)} aria-label={`Remove ${student.name}`}>
+                    <Button variant="ghost" size="icon" onClick={() => removeStudent(student.id)} aria-label={`${student.name} öğrencisini kaldır`}>
                       <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                     </Button>
                   </TableCell>
@@ -98,12 +98,12 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           </Table>
         </div>
         {students.length === 0 && (
-          <p className="text-center text-muted-foreground py-8">No students added yet. Click below to add one.</p>
+          <p className="text-center text-muted-foreground py-8">Henüz öğrenci eklenmedi. Bir tane eklemek için aşağıya tıklayın.</p>
         )}
       </CardContent>
       <CardFooter>
         <Button onClick={addStudent}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Student
+          <PlusCircle className="mr-2 h-4 w-4" /> Öğrenci Ekle
         </Button>
       </CardFooter>
     </Card>
