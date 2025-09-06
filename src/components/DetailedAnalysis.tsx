@@ -1,14 +1,19 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { LearningObjective, Student } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Calculator } from 'lucide-react';
+import { Calculator, Download, Loader2 } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
+import { Button } from './ui/button';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface DetailedAnalysisProps {
   objectives: LearningObjective[];
@@ -50,6 +55,10 @@ const getProgressColor = (value: number) => {
 };
 
 export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps) {
+  const [activeTab, setActiveTab] = useState('overview');
+  const [isExporting, setIsExporting] = useState(false);
+  const { toast } = useToast();
+
   const analysis = useMemo(() => {
     if (students.length < 2 || objectives.length === 0) { // Need at least 2 students for std dev and discrimination
       return {
@@ -132,6 +141,78 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
 
   const { overallStats, studentAnalyses, objectiveAnalyses, scoreDistribution } = analysis;
 
+  const handleExportPdf = async () => {
+    if (!overallStats) {
+      toast({
+        variant: 'destructive',
+        title: 'Hata',
+        description: 'PDF dışa aktarmak için yeterli veri yok.',
+      });
+      return;
+    }
+    setIsExporting(true);
+
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const tabs = ['overview', 'student-analysis', 'objective-analysis'];
+      const currentActiveTab = activeTab;
+
+      for (let i = 0; i < tabs.length; i++) {
+        const tabId = tabs[i];
+        
+        // Programmatically switch tab
+        const trigger = document.querySelector(`button[data-radix-collection-item][value=${tabId}]`) as HTMLElement;
+        if(trigger) trigger.click();
+        
+        // Wait for tab content to render - a small timeout helps
+        await new Promise(resolve => setTimeout(resolve, 200));
+
+        const contentElement = document.querySelector(`div[data-radix-collection-item][aria-labelledby=radix-\\:R2lajcrb9aqla\\:-trigger-${tabId}]`) as HTMLElement;
+        const input = document.getElementById(`analysis-tab-${tabId}`);
+        if (input) {
+          const canvas = await html2canvas(input, {
+              scale: 2, // Higher scale for better quality
+              useCORS: true,
+          });
+          const imgData = canvas.toDataURL('image/png');
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+          const imgWidth = canvas.width;
+          const imgHeight = canvas.height;
+          const ratio = imgWidth / imgHeight;
+          const newImgWidth = pdfWidth - 20; // with margin
+          const newImgHeight = newImgWidth / ratio;
+          let position = 10;
+          
+          if (i > 0) {
+            pdf.addPage();
+          }
+          pdf.addImage(imgData, 'PNG', 10, position, newImgWidth, newImgHeight);
+        }
+      }
+
+      pdf.save('analiz-raporu.pdf');
+      toast({
+        title: 'Başarılı',
+        description: 'Analiz raporu PDF olarak indirildi.',
+      });
+
+      // Restore original tab
+      const originalTrigger = document.querySelector(`button[data-radix-collection-item][value=${currentActiveTab}]`) as HTMLElement;
+      if(originalTrigger) originalTrigger.click();
+
+    } catch (error) {
+      console.error("PDF oluşturulurken hata:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Hata',
+        description: 'PDF raporu oluşturulurken bir sorun oluştu.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+  
   if (!overallStats) {
     return (
       <Card>
@@ -160,22 +241,32 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-headline">
-          <Calculator className="h-6 w-6" />
-          Detaylı Analiz
-        </CardTitle>
-        <CardDescription>Sınavın ölçme ve değerlendirme metriklerine göre analizi.</CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle className="flex items-center gap-2 font-headline">
+            <Calculator className="h-6 w-6" />
+            Detaylı Analiz
+          </CardTitle>
+          <CardDescription>Sınavın ölçme ve değerlendirme metriklerine göre analizi.</CardDescription>
+        </div>
+        <Button onClick={handleExportPdf} disabled={isExporting} variant="outline" size="sm">
+          {isExporting ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="mr-2 h-4 w-4" />
+          )}
+          PDF olarak İndir
+        </Button>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="overview">
+        <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="overview">Genel Bakış</TabsTrigger>
             <TabsTrigger value="student-analysis">Öğrenci Analizi</TabsTrigger>
             <TabsTrigger value="objective-analysis">Hedef Analizi</TabsTrigger>
           </TabsList>
           
-          <TabsContent value="overview" className="space-y-6 pt-4">
+          <TabsContent value="overview" className="space-y-6 pt-4" id="analysis-tab-overview">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div className="p-4 bg-primary/10 rounded-lg">
                 <p className="text-sm text-muted-foreground">Sınıf Ortalaması</p>
@@ -211,8 +302,8 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
             </div>
           </TabsContent>
 
-          <TabsContent value="student-analysis">
-             <div className="w-full overflow-x-auto">
+          <TabsContent value="student-analysis" id="analysis-tab-student-analysis">
+             <div className="w-full overflow-x-auto pt-4">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -242,8 +333,8 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
             </div>
           </TabsContent>
           
-          <TabsContent value="objective-analysis">
-             <div className="w-full overflow-x-auto">
+          <TabsContent value="objective-analysis" id="analysis-tab-objective-analysis">
+             <div className="w-full overflow-x-auto pt-4">
               <Table>
                 <TableHeader>
                   <TableRow>
