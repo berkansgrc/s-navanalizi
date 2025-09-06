@@ -1,11 +1,14 @@
 "use client";
 
+import React, { useRef } from 'react';
 import type { LearningObjective, Student } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Users } from 'lucide-react';
+import { FileUp, PlusCircle, Trash2, Users } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { useToast } from '@/hooks/use-toast';
 
 interface StudentTableProps {
   objectives: LearningObjective[];
@@ -14,6 +17,9 @@ interface StudentTableProps {
 }
 
 export function StudentTable({ objectives, students, setStudents }: StudentTableProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
   const addStudent = () => {
     const newStudent: Student = {
       id: `stu-${crypto.randomUUID()}`,
@@ -42,6 +48,69 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
     }));
   };
 
+  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const json: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+        if (json.length < 2) {
+            toast({ variant: 'destructive', title: 'Hata', description: 'Excel dosyası en az bir başlık satırı ve bir öğrenci satırı içermelidir.' });
+            return;
+        }
+
+        const headerRow = json[0];
+        const studentNameHeader = headerRow[0];
+        const objectiveHeaders = headerRow.slice(1);
+
+        const objectiveMap: { [key: string]: string } = {};
+        objectiveHeaders.forEach((header, index) => {
+            const objective = objectives.find(obj => obj.name === header);
+            if (objective) {
+                objectiveMap[index + 1] = objective.id;
+            }
+        });
+
+        const newStudents: Student[] = json.slice(1).map((row, rowIndex) => {
+          const studentName = row[0];
+          if(!studentName) return null;
+
+          const scores: { [objectiveId: string]: number } = {};
+          Object.entries(objectiveMap).forEach(([colIndex, objId]) => {
+            const score = row[parseInt(colIndex, 10)];
+            scores[objId] = (score !== undefined && score !== null) ? Math.max(0, Math.min(100, Number(score))) : 0;
+          });
+
+          return {
+            id: `stu-import-${crypto.randomUUID()}`,
+            name: studentName,
+            scores: scores
+          };
+        }).filter((s): s is Student => s !== null);
+        
+        setStudents(prev => [...prev, ...newStudents]);
+        toast({ title: 'Başarılı', description: `${newStudents.length} öğrenci başarıyla içe aktarıldı.` });
+
+      } catch (error) {
+        console.error("Dosya okunurken hata oluştu:", error);
+        toast({ variant: 'destructive', title: 'Hata', description: 'Excel dosyası işlenirken bir hata oluştu. Lütfen dosya formatını kontrol edin.' });
+      } finally {
+        // Reset file input
+        if(fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -49,7 +118,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <Users className="h-6 w-6" />
           Öğrenci Veri Girişi
         </CardTitle>
-        <CardDescription>Öğrenci adlarını ve her bir hedef için puanlarını (0-100) girin.</CardDescription>
+        <CardDescription>Öğrenci adlarını ve her bir hedef için puanlarını (0-100) girin veya bir Excel dosyasından içe aktarın.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="w-full overflow-x-auto">
@@ -101,10 +170,20 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <p className="text-center text-muted-foreground py-8">Henüz öğrenci eklenmedi. Bir tane eklemek için aşağıya tıklayın.</p>
         )}
       </CardContent>
-      <CardFooter>
+      <CardFooter className="gap-2">
         <Button onClick={addStudent}>
           <PlusCircle className="mr-2 h-4 w-4" /> Öğrenci Ekle
         </Button>
+        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+          <FileUp className="mr-2 h-4 w-4" /> Excel'den İçe Aktar
+        </Button>
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileImport}
+          className="hidden"
+          accept=".xlsx, .xls"
+        />
       </CardFooter>
     </Card>
   );
