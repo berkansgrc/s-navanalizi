@@ -41,11 +41,11 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
     const objective = objectives.find(obj => obj.id === objectiveId);
     if (!objective) return;
 
-    const correctAnswers = parseInt(value, 10);
+    const score = parseInt(value, 10);
 
     setStudents(students.map(s => {
       if (s.id === studentId) {
-        const updatedScores = { ...s.scores, [objectiveId]: isNaN(correctAnswers) ? 0 : Math.max(0, Math.min(objective.questionCount, correctAnswers)) };
+        const updatedScores = { ...s.scores, [objectiveId]: isNaN(score) ? 0 : Math.max(0, Math.min(objective.maxScore, score)) };
         return { ...s, scores: updatedScores };
       }
       return s;
@@ -93,7 +93,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
             const rawScore = row[parseInt(colIndex, 10)];
             let finalScore = 0;
             if (objective && rawScore !== undefined && rawScore !== null) {
-                finalScore = Math.max(0, Math.min(objective.questionCount, Number(rawScore)));
+                finalScore = Math.max(0, Math.min(objective.maxScore, Number(rawScore)));
             }
             scores[objId] = finalScore;
           });
@@ -127,7 +127,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <Users className="h-6 w-6" />
           Öğrenci Veri Girişi
         </CardTitle>
-        <CardDescription>Öğrenci adlarını ve her bir hedef için doğru sayılarını girin veya bir Excel dosyasından içe aktarın.</CardDescription>
+        <CardDescription>Öğrenci adlarını ve her bir hedef için aldıkları puanı girin veya bir Excel dosyasından içe aktarın.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="w-full overflow-x-auto">
@@ -138,7 +138,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                 {objectives.map(obj => (
                   <TableHead key={obj.id} className="text-center min-w-[150px]">
                     {obj.name}
-                    <span className="font-normal text-muted-foreground ml-2">({obj.questionCount} soru)</span>
+                    <span className="font-normal text-muted-foreground ml-2">({obj.maxScore} puan)</span>
                   </TableHead>
                 ))}
                 <TableHead className="w-[50px] text-right">Eylemler</TableHead>
@@ -158,14 +158,14 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                   {objectives.map(obj => (
                     <TableCell key={obj.id} className="text-center">
                       <Input
-                        aria-label={`${student.name} öğrencisinin ${obj.name} hedefi için doğru sayısı`}
+                        aria-label={`${student.name} öğrencisinin ${obj.name} hedefi için aldığı puan`}
                         type="number"
                         min="0"
-                        max={obj.questionCount}
+                        max={obj.maxScore}
                         value={student.scores[obj.id] ?? ''}
                         onChange={e => updateScore(student.id, obj.id, e.target.value)}
                         className="w-24 mx-auto text-center"
-                        placeholder="Doğru S."
+                        placeholder="Puan"
                       />
                     </TableCell>
                   ))}

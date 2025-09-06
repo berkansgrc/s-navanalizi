@@ -21,16 +21,16 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
     }
 
     const objectiveAverages = objectives.map(obj => {
-      if(obj.questionCount === 0) return { name: obj.name, average: 0 };
-      const scores = students.map(s => (s.scores[obj.id] || 0) / obj.questionCount * 100);
+      if(obj.maxScore === 0) return { name: obj.name, average: 0 };
+      const scores = students.map(s => (s.scores[obj.id] || 0) / obj.maxScore * 100);
       const average = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
       return { name: obj.name, average: Math.round(average) };
     });
 
     const studentMastery = students.map(student => {
       const masteredCount = objectives.reduce((count, obj) => {
-        if(obj.questionCount === 0) return count;
-        const scorePercentage = (student.scores[obj.id] || 0) / obj.questionCount * 100;
+        if(obj.maxScore === 0) return count;
+        const scorePercentage = (student.scores[obj.id] || 0) / obj.maxScore * 100;
         return scorePercentage >= masteryThreshold ? count + 1 : count;
       }, 0);
       const masteryPercentage = objectives.length > 0 ? (masteredCount / objectives.length) * 100 : 0;

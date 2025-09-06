@@ -10,16 +10,16 @@ import { ActionPanel } from '@/components/ActionPanel';
 const MASTERY_THRESHOLD = 70;
 
 const initialObjectives: LearningObjective[] = [
-  { id: 'obj-1', name: 'Okuduğunu Anlama', description: 'Yazılı metni anlayabilir ve yorumlayabilir.', questionCount: 10 },
-  { id: 'obj-2', name: 'Cebirsel Denklemler', description: 'Lineer ve ikinci dereceden denklemleri çözebilir.', questionCount: 5 },
-  { id: 'obj-3', name: 'Tarihsel Analiz', description: 'Tarihsel olayları ve kaynakları analiz edebilir.', questionCount: 8 },
+  { id: 'obj-1', name: 'Okuduğunu Anlama', description: 'Yazılı metni anlayabilir ve yorumlayabilir.', maxScore: 100 },
+  { id: 'obj-2', name: 'Cebirsel Denklemler', description: 'Lineer ve ikinci dereceden denklemleri çözebilir.', maxScore: 100 },
+  { id: 'obj-3', name: 'Tarihsel Analiz', description: 'Tarihsel olayları ve kaynakları analiz edebilir.', maxScore: 100 },
 ];
 
 const initialStudents: Student[] = [
-  { id: 'stu-1', name: 'Ayşe', scores: { 'obj-1': 8, 'obj-2': 5, 'obj-3': 6 } },
-  { id: 'stu-2', name: 'Barış', scores: { 'obj-1': 6, 'obj-2': 4, 'obj-3': 5 } },
-  { id: 'stu-3', name: 'Cem', scores: { 'obj-1': 9, 'obj-2': 3, 'obj-3': 7 } },
-  { id: 'stu-4', name: 'Deniz', scores: { 'obj-1': 7, 'obj-2': 4, 'obj-3': 7 } },
+  { id: 'stu-1', name: 'Ayşe', scores: { 'obj-1': 80, 'obj-2': 50, 'obj-3': 60 } },
+  { id: 'stu-2', name: 'Barış', scores: { 'obj-1': 60, 'obj-2': 40, 'obj-3': 50 } },
+  { id: 'stu-3', name: 'Cem', scores: { 'obj-1': 90, 'obj-2': 30, 'obj-3': 70 } },
+  { id: 'stu-4', name: 'Deniz', scores: { 'obj-1': 70, 'obj-2': 40, 'obj-3': 70 } },
 ];
 
 

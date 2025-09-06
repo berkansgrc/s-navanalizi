@@ -2,14 +2,14 @@ export interface LearningObjective {
   id: string;
   name: string;
   description: string;
-  questionCount: number;
+  maxScore: number;
 }
 
 export interface Student {
   id: string;
   name:string;
   scores: {
-    // Stores the number of correct answers for each objective
+    // Stores the score obtained for each objective
     [objectiveId: string]: number;
   };
 }

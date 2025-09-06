@@ -18,16 +18,16 @@ interface ObjectiveManagerProps {
 export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManagerProps) {
   const [newObjectiveName, setNewObjectiveName] = useState('');
   const [newObjectiveDescription, setNewObjectiveDescription] = useState('');
-  const [newObjectiveQuestionCount, setNewObjectiveQuestionCount] = useState<number | '' >('');
+  const [newObjectiveMaxScore, setNewObjectiveMaxScore] = useState<number | '' >('');
   const { toast } = useToast();
 
   const handleAddObjective = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newObjectiveName.trim() === '' || newObjectiveQuestionCount === '' || newObjectiveQuestionCount <= 0) {
+    if (newObjectiveName.trim() === '' || newObjectiveMaxScore === '' || newObjectiveMaxScore <= 0) {
       toast({
         variant: 'destructive',
         title: 'Hata',
-        description: 'Hedef adı ve geçerli bir soru sayısı (0\'dan büyük) girilmelidir.',
+        description: 'Hedef adı ve geçerli bir maksimum puan (0\'dan büyük) girilmelidir.',
       });
       return;
     }
@@ -35,12 +35,12 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
       id: `obj-${crypto.randomUUID()}`,
       name: newObjectiveName.trim(),
       description: newObjectiveDescription.trim(),
-      questionCount: newObjectiveQuestionCount,
+      maxScore: newObjectiveMaxScore,
     };
     setObjectives([...objectives, newObjective]);
     setNewObjectiveName('');
     setNewObjectiveDescription('');
-    setNewObjectiveQuestionCount('');
+    setNewObjectiveMaxScore('');
     toast({
       title: 'Başarılı',
       description: `"${newObjective.name}" hedefi eklendi.`,
@@ -86,7 +86,7 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
           <BookMarked className="h-6 w-6" />
           Öğrenme Hedefleri
         </CardTitle>
-        <CardDescription>Değerlendirmeniz için öğrenme hedeflerini, açıklamalarını ve soru sayılarını tanımlayın.</CardDescription>
+        <CardDescription>Değerlendirmeniz için öğrenme hedeflerini, açıklamalarını ve maksimum puanlarını tanımlayın.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <form onSubmit={handleAddObjective} className="space-y-4">
@@ -110,13 +110,13 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
               />
             </div>
              <div className="space-y-2">
-              <Label htmlFor="objective-questions">Soru Sayısı</Label>
+              <Label htmlFor="objective-questions">Maksimum Puan</Label>
               <Input
                 id="objective-questions"
                 type="number"
-                placeholder="örn. 10"
-                value={newObjectiveQuestionCount}
-                onChange={e => setNewObjectiveQuestionCount(e.target.value === '' ? '' : Number(e.target.value))}
+                placeholder="örn. 100"
+                value={newObjectiveMaxScore}
+                onChange={e => setNewObjectiveMaxScore(e.target.value === '' ? '' : Number(e.target.value))}
                 min="1"
               />
             </div>
@@ -143,7 +143,7 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
                       </div>
                       <div className="flex items-center gap-4">
                         <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
-                          {obj.questionCount} Soru
+                          {obj.maxScore} Puan
                         </span>
                         <Button variant="ghost" size="icon" onClick={() => handleRemoveObjective(obj.id)} aria-label={`${obj.name} hedefini kaldır`}>
                             <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
