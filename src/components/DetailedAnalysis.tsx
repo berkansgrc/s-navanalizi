@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Calculator, Download, Filter, Loader2 } from 'lucide-react';
+import { Calculator, Download, Filter, Loader2, HelpCircle } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { Button } from './ui/button';
@@ -14,6 +14,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Tooltip as UiTooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 
 interface DetailedAnalysisProps {
@@ -62,7 +68,6 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
   const { toast } = useToast();
 
   useEffect(() => {
-    // Reset filter if the student data changes and the selected branch no longer exists
     const availableBranches = [...new Set(allStudents.map(s => s.branch).filter(Boolean))];
     if (selectedBranch !== 'all' && !availableBranches.includes(selectedBranch)) {
       setSelectedBranch('all');
@@ -78,7 +83,7 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
 
 
   const analysis = useMemo(() => {
-    if (students.length < 2 || objectives.length === 0) { // Need at least 2 students for std dev and discrimination
+    if (students.length < 2 || objectives.length === 0) { 
       return {
         overallStats: null,
         studentAnalyses: [],
@@ -95,23 +100,25 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
       return { student, totalScore, percentage, zScore: null, tScore: null };
     });
 
-    // Sort students by percentage for discrimination index calculation
     studentAnalyses.sort((a, b) => b.percentage - a.percentage);
     
-    const totalScores = studentAnalyses.map(s => s.percentage);
-    const overallAverage = totalScores.reduce((sum, score) => sum + score, 0) / students.length;
-    const overallStdDev = calculateStdDev(totalScores, overallAverage);
+    const totalScores = studentAnalyses.map(s => s.totalScore);
+    const totalPercentages = studentAnalyses.map(s => s.percentage);
+    
+    const overallAveragePercentage = totalPercentages.reduce((sum, score) => sum + score, 0) / students.length;
+    const overallStdDevPercentage = calculateStdDev(totalPercentages, overallAveragePercentage);
+    const highestScore = Math.max(...totalScores);
+    const lowestScore = Math.min(...totalScores);
+    const objectiveCount = objectives.length;
 
-    // Add Z and T scores to student analyses
     studentAnalyses.forEach(analysis => {
-      if (overallStdDev > 0) {
-        analysis.zScore = (analysis.percentage - overallAverage) / overallStdDev;
+      if (overallStdDevPercentage > 0) {
+        analysis.zScore = (analysis.percentage - overallAveragePercentage) / overallStdDevPercentage;
         analysis.tScore = 10 * analysis.zScore + 50;
       }
     });
     
-    // For Discrimination Index: Upper and Lower Groups (27% rule)
-    const groupSize = Math.max(1, Math.floor(students.length * 0.27)); // Ensure at least 1 student if possible
+    const groupSize = Math.max(1, Math.floor(students.length * 0.27)); 
     const upperGroupAnalyses = studentAnalyses.slice(0, groupSize);
     const lowerGroupAnalyses = studentAnalyses.slice(-groupSize);
 
@@ -132,8 +139,23 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
 
       return { objective: obj, average, stdDev, difficulty, discrimination };
     });
+
+    const averageDifficulty = objectiveAnalyses.reduce((sum, obj) => sum + obj.difficulty, 0) / objectiveCount;
+
+    // KR-20 Calculation
+    let kr20 = null;
+    if (objectiveCount > 1) {
+        const totalScoresVariance = Math.pow(calculateStdDev(totalScores, totalScores.reduce((a,b) => a+b, 0) / totalScores.length), 2);
+        if (totalScoresVariance > 0) {
+            const sumOfItemVariances = objectiveAnalyses.reduce((sum, obj) => {
+                const p = obj.difficulty;
+                const q = 1 - p;
+                return sum + (p * q);
+            }, 0);
+            kr20 = (objectiveCount / (objectiveCount - 1)) * (1 - (sumOfItemVariances / totalScoresVariance));
+        }
+    }
     
-    // Calculate score distribution for the bar chart
     const scoreDistribution = studentAnalyses.reduce((acc, { percentage }) => {
       const range = Math.floor(percentage / 10) * 10;
       const rangeLabel = `${range}-${range + 9}`;
@@ -148,7 +170,16 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
 
 
     return {
-      overallStats: { average: overallAverage, stdDev: overallStdDev, totalMaxScore },
+      overallStats: { 
+        average: overallAveragePercentage, 
+        stdDev: overallStdDevPercentage, 
+        totalMaxScore,
+        highestScore,
+        lowestScore,
+        objectiveCount,
+        averageDifficulty,
+        kr20,
+      },
       studentAnalyses,
       objectiveAnalyses,
       scoreDistribution,
@@ -202,7 +233,7 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
           let newImgWidth = pdfWidth - 20; // with margin
           let newImgHeight = newImgWidth / ratio;
           
-          if (newImgHeight > pdfHeight - (i === 0 ? 30 : 20)) { // Add more top margin for first page
+          if (newImgHeight > pdfHeight - (i === 0 ? 30 : 20)) {
              newImgHeight = pdfHeight - (i === 0 ? 30 : 20);
              newImgWidth = newImgHeight * ratio;
           }
@@ -258,6 +289,27 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
     if (value >= 0) return <Badge variant="destructive">Zayıf</Badge>;
     return <Badge variant="destructive">Çok Zayıf</Badge>;
   };
+  
+  const StatCard = ({ title, value, tooltip, valueColor }: { title: string; value: string; tooltip?: string, valueColor?: string }) => (
+    <div className="p-4 bg-secondary/50 rounded-lg flex flex-col justify-between">
+      <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">{title}</p>
+          {tooltip && (
+            <TooltipProvider>
+                <UiTooltip>
+                    <TooltipTrigger>
+                        <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>{tooltip}</p>
+                    </TooltipContent>
+                </UiTooltip>
+            </TooltipProvider>
+          )}
+      </div>
+      <p className={`text-2xl font-bold text-right ${valueColor}`}>{value}</p>
+    </div>
+  );
 
   return (
     <Card>
@@ -307,24 +359,16 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
           
           <TabsContent value="overview">
             <div id="analysis-tab-overview" className="space-y-6 pt-6 bg-background p-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                <div className="p-4 bg-primary/10 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Sınıf Ortalaması</p>
-                  <p className="text-2xl font-bold">{overallStats.average.toFixed(2)}%</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <StatCard title="Sınıf Ortalaması" value={`${overallStats.average.toFixed(2)}%`} tooltip="Tüm öğrencilerin başarı yüzdelerinin ortalaması." />
+                    <StatCard title="Standart Sapma" value={overallStats.stdDev.toFixed(2)} tooltip="Puanların ortalamadan ne kadar saptığını gösterir. Düşük olması sınıfın homojen olduğunu gösterir." />
+                    <StatCard title="Test Güvenirliği (KR-20)" value={overallStats.kr20 !== null ? overallStats.kr20.toFixed(2) : 'N/A'} tooltip="Testin iç tutarlılığını ölçer. 0.70 ve üzeri genellikle iyi kabul edilir." />
+                    <StatCard title="Ortalama Güçlük" value={overallStats.averageDifficulty.toFixed(2)} tooltip="Testin genel zorluk seviyesi. 0.50 civarı orta zorlukta bir test olduğunu gösterir." />
+                    <StatCard title="Öğrenci Sayısı" value={students.length.toString()} />
+                    <StatCard title="Madde Sayısı" value={overallStats.objectiveCount.toString()} />
+                    <StatCard title="En Yüksek Puan" value={`${overallStats.highestScore} / ${overallStats.totalMaxScore}`} valueColor="text-green-600" />
+                    <StatCard title="En Düşük Puan" value={`${overallStats.lowestScore} / ${overallStats.totalMaxScore}`} valueColor="text-red-600" />
                 </div>
-                <div className="p-4 bg-primary/10 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Standart Sapma</p>
-                  <p className="text-2xl font-bold">{overallStats.stdDev.toFixed(2)}</p>
-                </div>
-                <div className="p-4 bg-secondary/50 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Öğrenci Sayısı</p>
-                  <p className="text-2xl font-bold">{students.length}</p>
-                </div>
-                <div className="p-4 bg-secondary/50 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Maksimum Puan</p>
-                  <p className="text-2xl font-bold">{overallStats.totalMaxScore}</p>
-                </div>
-              </div>
               <div>
                 <h4 className="text-lg font-semibold mb-2 text-center">Genel Başarı Dağılımı</h4>
                 <div className="w-full h-80">
