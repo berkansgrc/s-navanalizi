@@ -7,6 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Calculator } from 'lucide-react';
+import { Badge } from './ui/badge';
+import { Progress } from './ui/progress';
 
 interface DetailedAnalysisProps {
   objectives: LearningObjective[];
@@ -25,6 +27,8 @@ interface ObjectiveStats {
   objective: LearningObjective;
   average: number;
   stdDev: number;
+  difficulty: number;
+  discrimination: number | null;
 }
 
 const calculateStdDev = (array: number[], mean: number): number => {
@@ -33,9 +37,21 @@ const calculateStdDev = (array: number[], mean: number): number => {
   return Math.sqrt(variance);
 };
 
+const getScoreColor = (value: number, threshold = 0) => {
+    if (value > threshold) return "text-green-600 dark:text-green-500";
+    if (value < threshold) return "text-red-600 dark:text-red-500";
+    return "text-muted-foreground";
+};
+
+const getProgressColor = (value: number) => {
+    if (value < 40) return "bg-red-500";
+    if (value < 70) return "bg-yellow-500";
+    return "bg-green-500";
+};
+
 export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps) {
   const analysis = useMemo(() => {
-    if (students.length === 0 || objectives.length === 0) {
+    if (students.length < 2 || objectives.length === 0) { // Need at least 2 students for std dev and discrimination
       return {
         overallStats: null,
         studentAnalyses: [],
@@ -52,6 +68,9 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
       return { student, totalScore, percentage, zScore: null, tScore: null };
     });
 
+    // Sort students by percentage for discrimination index calculation
+    studentAnalyses.sort((a, b) => b.percentage - a.percentage);
+    
     const totalScores = studentAnalyses.map(s => s.percentage);
     const overallAverage = totalScores.reduce((sum, score) => sum + score, 0) / students.length;
     const overallStdDev = calculateStdDev(totalScores, overallAverage);
@@ -63,12 +82,29 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
         analysis.tScore = 10 * analysis.zScore + 50;
       }
     });
+    
+    // For Discrimination Index: Upper and Lower Groups (27% rule)
+    const groupSize = Math.floor(students.length * 0.27);
+    const upperGroupAnalyses = groupSize > 0 ? studentAnalyses.slice(0, groupSize) : [];
+    const lowerGroupAnalyses = groupSize > 0 ? studentAnalyses.slice(-groupSize) : [];
+
 
     const objectiveAnalyses: ObjectiveStats[] = objectives.map(obj => {
       const scores = students.map(s => (s.scores[obj.id] || 0));
       const average = scores.reduce((a, b) => a + b, 0) / students.length;
       const stdDev = calculateStdDev(scores, average);
-      return { objective: obj, average, stdDev };
+      const difficulty = obj.maxScore > 0 ? average / obj.maxScore : 0;
+      
+      let discrimination: number | null = null;
+      if (upperGroupAnalyses.length > 0 && lowerGroupAnalyses.length > 0 && obj.maxScore > 0) {
+        const upperGroupScores = upperGroupAnalyses.map(sa => sa.student.scores[obj.id] || 0);
+        const lowerGroupScores = lowerGroupAnalyses.map(sa => sa.student.scores[obj.id] || 0);
+        const upperGroupAverage = upperGroupScores.reduce((a, b) => a + b, 0) / upperGroupScores.length;
+        const lowerGroupAverage = lowerGroupScores.reduce((a, b) => a + b, 0) / lowerGroupScores.length;
+        discrimination = (upperGroupAverage - lowerGroupAverage) / obj.maxScore;
+      }
+
+      return { objective: obj, average, stdDev, difficulty, discrimination };
     });
     
     // Calculate score distribution for the bar chart
@@ -107,11 +143,20 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           <CardDescription>Analiz için yeterli veri bulunmamaktadır.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-center text-muted-foreground py-4">Lütfen öğrenci ve öğrenme hedefi ekleyin.</p>
+          <p className="text-center text-muted-foreground py-4">Lütfen en az 2 öğrenci ve 1 öğrenme hedefi ekleyin.</p>
         </CardContent>
       </Card>
     );
   }
+
+  const getDiscriminationBadge = (value: number | null) => {
+    if (value === null) return <Badge variant="secondary">N/A</Badge>;
+    if (value >= 0.40) return <Badge className="bg-blue-600 text-white">Çok İyi</Badge>;
+    if (value >= 0.30) return <Badge className="bg-green-600 text-white">İyi</Badge>;
+    if (value >= 0.20) return <Badge className="bg-yellow-500 text-black">Düzeltilmeli</Badge>;
+    if (value >= 0) return <Badge variant="destructive">Zayıf</Badge>;
+    return <Badge variant="destructive">Çok Zayıf</Badge>;
+  };
 
   return (
     <Card>
@@ -132,11 +177,11 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           
           <TabsContent value="overview" className="space-y-6 pt-4">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-              <div className="p-4 bg-secondary/50 rounded-lg">
+              <div className="p-4 bg-primary/10 rounded-lg">
                 <p className="text-sm text-muted-foreground">Sınıf Ortalaması</p>
                 <p className="text-2xl font-bold">{overallStats.average.toFixed(2)}%</p>
               </div>
-              <div className="p-4 bg-secondary/50 rounded-lg">
+              <div className="p-4 bg-primary/10 rounded-lg">
                 <p className="text-sm text-muted-foreground">Standart Sapma</p>
                 <p className="text-2xl font-bold">{overallStats.stdDev.toFixed(2)}</p>
               </div>
@@ -159,7 +204,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
                       <YAxis allowDecimals={false} />
                       <Tooltip />
                       <Legend />
-                      <Bar dataKey="öğrenciSayısı" fill="var(--color-chart-1)" name="Öğrenci Sayısı" />
+                      <Bar dataKey="öğrenciSayısı" fill="hsl(var(--primary))" name="Öğrenci Sayısı" />
                     </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -183,9 +228,13 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
                     <TableRow key={student.id}>
                       <TableCell className="font-medium">{student.name}</TableCell>
                       <TableCell className="text-right">{totalScore} / {overallStats.totalMaxScore}</TableCell>
-                      <TableCell className="text-right">{percentage.toFixed(2)}%</TableCell>
-                      <TableCell className="text-right">{zScore !== null ? zScore.toFixed(2) : 'N/A'}</TableCell>
-                      <TableCell className="text-right">{tScore !== null ? tScore.toFixed(2) : 'N/A'}</TableCell>
+                      <TableCell className="text-right font-mono">{percentage.toFixed(2)}%</TableCell>
+                       <TableCell className={`text-right font-mono font-semibold ${getScoreColor(zScore || 0, 0)}`}>
+                        {zScore !== null ? zScore.toFixed(2) : 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono font-semibold">
+                        {tScore !== null ? tScore.toFixed(2) : 'N/A'}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -198,19 +247,31 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Öğrenme Hedefi</TableHead>
-                    <TableHead className="text-right">Ortalama Puan</TableHead>
-                    <TableHead className="text-right">Ortalama Başarı</TableHead>
+                    <TableHead className="w-[30%]">Öğrenme Hedefi</TableHead>
+                    <TableHead>Ortalama Başarı</TableHead>
+                    <TableHead className="text-right">Madde Güçlüğü (Pj)</TableHead>
                     <TableHead className="text-right">Standart Sapma</TableHead>
+                    <TableHead className="text-right">Ayırt Edicilik (r-jx)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {objectiveAnalyses.map(({ objective, average, stdDev }) => (
+                  {objectiveAnalyses.map(({ objective, average, stdDev, difficulty, discrimination }) => (
                     <TableRow key={objective.id}>
                       <TableCell className="font-medium">{objective.name}</TableCell>
-                      <TableCell className="text-right">{average.toFixed(2)} / {objective.maxScore}</TableCell>
-                      <TableCell className="text-right">{objective.maxScore > 0 ? ((average/objective.maxScore)*100).toFixed(2) : 0}%</TableCell>
-                      <TableCell className="text-right">{stdDev.toFixed(2)}</TableCell>
+                      <TableCell>
+                         <div className="flex items-center gap-2">
+                           <Progress value={difficulty * 100} indicatorClassName={getProgressColor(difficulty * 100)} className="h-2 w-24" />
+                           <span className="text-muted-foreground font-mono">{(difficulty * 100).toFixed(1)}%</span>
+                         </div>
+                      </TableCell>
+                      <TableCell className="text-right font-mono">{difficulty.toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-mono">{stdDev.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                              <span className="font-mono">{discrimination !== null ? discrimination.toFixed(2) : 'N/A'}</span>
+                              {getDiscriminationBadge(discrimination)}
+                          </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
