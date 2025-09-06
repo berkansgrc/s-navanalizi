@@ -18,3 +18,11 @@ export interface AppData {
   learningObjectives: LearningObjective[];
   students: Student[];
 }
+
+export interface Evaluation {
+  id: string;
+  name: string;
+  createdAt: string;
+  learningObjectives: LearningObjective[];
+  students: Student[];
+}
