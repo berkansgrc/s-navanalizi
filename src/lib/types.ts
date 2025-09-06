@@ -8,6 +8,7 @@ export interface LearningObjective {
 export interface Student {
   id: string;
   name:string;
+  branch?: string; // Şube bilgisi eklendi
   scores: {
     // Stores the score obtained for each objective
     [objectiveId: string]: number;
@@ -19,10 +20,4 @@ export interface AppData {
   students: Student[];
 }
 
-export interface Evaluation {
-  id: string;
-  name: string;
-  createdAt: string;
-  learningObjectives: LearningObjective[];
-  students: Student[];
-}
+// Evaluation arayüzü kaldırıldı.

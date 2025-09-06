@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import type { LearningObjective, Student } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Calculator, Download, Loader2 } from 'lucide-react';
+import { Calculator, Download, Filter, Loader2 } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { Button } from './ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -54,10 +55,27 @@ const getProgressColor = (value: number) => {
     return "bg-green-500";
 };
 
-export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps) {
+export function DetailedAnalysis({ objectives, students: allStudents }: DetailedAnalysisProps) {
   const [activeTab, setActiveTab] = useState('overview');
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedBranch, setSelectedBranch] = useState('all');
   const { toast } = useToast();
+
+  useEffect(() => {
+    // Reset filter if the student data changes and the selected branch no longer exists
+    const availableBranches = [...new Set(allStudents.map(s => s.branch).filter(Boolean))];
+    if (selectedBranch !== 'all' && !availableBranches.includes(selectedBranch)) {
+      setSelectedBranch('all');
+    }
+  }, [allStudents, selectedBranch]);
+
+  const students = useMemo(() => {
+    if (selectedBranch === 'all') {
+      return allStudents;
+    }
+    return allStudents.filter(s => s.branch === selectedBranch);
+  }, [allStudents, selectedBranch]);
+
 
   const analysis = useMemo(() => {
     if (students.length < 2 || objectives.length === 0) { // Need at least 2 students for std dev and discrimination
@@ -93,10 +111,9 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
     });
     
     // For Discrimination Index: Upper and Lower Groups (27% rule)
-    const groupSize = Math.floor(students.length * 0.27);
-    const upperGroupAnalyses = groupSize > 0 ? studentAnalyses.slice(0, groupSize) : [];
-    const lowerGroupAnalyses = groupSize > 0 ? studentAnalyses.slice(-groupSize) : [];
-
+    const groupSize = Math.max(1, Math.floor(students.length * 0.27)); // Ensure at least 1 student if possible
+    const upperGroupAnalyses = studentAnalyses.slice(0, groupSize);
+    const lowerGroupAnalyses = studentAnalyses.slice(-groupSize);
 
     const objectiveAnalyses: ObjectiveStats[] = objectives.map(obj => {
       const scores = students.map(s => (s.scores[obj.id] || 0));
@@ -105,7 +122,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
       const difficulty = obj.maxScore > 0 ? average / obj.maxScore : 0;
       
       let discrimination: number | null = null;
-      if (upperGroupAnalyses.length > 0 && lowerGroupAnalyses.length > 0 && obj.maxScore > 0) {
+      if (upperGroupAnalyses.length > 0 && lowerGroupAnalyses.length > 0 && upperGroupAnalyses.length + lowerGroupAnalyses.length <= students.length && obj.maxScore > 0) {
         const upperGroupScores = upperGroupAnalyses.map(sa => sa.student.scores[obj.id] || 0);
         const lowerGroupScores = lowerGroupAnalyses.map(sa => sa.student.scores[obj.id] || 0);
         const upperGroupAverage = upperGroupScores.reduce((a, b) => a + b, 0) / upperGroupScores.length;
@@ -140,6 +157,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
   }, [students, objectives]);
 
   const { overallStats, studentAnalyses, objectiveAnalyses, scoreDistribution } = analysis;
+  const availableBranches = [...new Set(allStudents.map(s => s.branch).filter(Boolean))] as string[];
 
   const handleExportPdf = async () => {
     if (!overallStats) {
@@ -157,23 +175,25 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
       const pdf = new jsPDF('p', 'mm', 'a4');
       const tabs = ['overview', 'student-analysis', 'objective-analysis'];
       
+      const pdfTitle = selectedBranch === 'all' 
+        ? 'Detaylı Analiz Raporu (Tüm Sınıflar)'
+        : `Detaylı Analiz Raporu (${selectedBranch} Şubesi)`;
+
+      pdf.text(pdfTitle, 10, 15);
+      
       for (let i = 0; i < tabs.length; i++) {
         const tabId = tabs[i];
         
-        // Programmatically switch tab
         setActiveTab(tabId);
-        
-        // Wait for tab content to render - a small timeout helps
         await new Promise(resolve => setTimeout(resolve, 300));
-
         const input = document.getElementById(`analysis-tab-${tabId}`);
 
         if (input) {
           const canvas = await html2canvas(input, {
-              scale: 1.5, // Reduced scale to lower file size
+              scale: 1.5,
               useCORS: true,
           });
-          const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG with quality 80%
+          const imgData = canvas.toDataURL('image/jpeg', 0.8); 
           const pdfWidth = pdf.internal.pageSize.getWidth();
           const pdfHeight = pdf.internal.pageSize.getHeight();
           const imgWidth = canvas.width;
@@ -181,21 +201,20 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           const ratio = imgWidth / imgHeight;
           let newImgWidth = pdfWidth - 20; // with margin
           let newImgHeight = newImgWidth / ratio;
-          let position = 10;
-
-           if (newImgHeight > pdfHeight - 20) {
-              newImgHeight = pdfHeight - 20;
-              newImgWidth = newImgHeight * ratio;
+          
+          if (newImgHeight > pdfHeight - (i === 0 ? 30 : 20)) { // Add more top margin for first page
+             newImgHeight = pdfHeight - (i === 0 ? 30 : 20);
+             newImgWidth = newImgHeight * ratio;
           }
 
           if (i > 0) {
             pdf.addPage();
           }
-          pdf.addImage(imgData, 'JPEG', 10, position, newImgWidth, newImgHeight);
+          pdf.addImage(imgData, 'JPEG', 10, i === 0 ? 25 : 10, newImgWidth, newImgHeight);
         }
       }
 
-      pdf.save('analiz-raporu.pdf');
+      pdf.save(`analiz-raporu-${selectedBranch}.pdf`);
       toast({
         title: 'Başarılı',
         description: 'Analiz raporu PDF olarak indirildi.',
@@ -209,13 +228,12 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
         description: 'PDF raporu oluşturulurken bir sorun oluştu.',
       });
     } finally {
-      // Restore original tab
       setActiveTab(originalActiveTab);
       setIsExporting(false);
     }
   };
   
-  if (!overallStats) {
+  if (allStudents.length === 0 || objectives.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -223,10 +241,10 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
             <Calculator className="h-6 w-6" />
             Detaylı Analiz
           </CardTitle>
-          <CardDescription>Analiz için yeterli veri bulunmamaktadır.</CardDescription>
+          <CardDescription>Analiz için veri bulunmamaktadır.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-center text-muted-foreground py-4">Lütfen en az 2 öğrenci ve 1 öğrenme hedefi ekleyin.</p>
+          <p className="text-center text-muted-foreground py-4">Lütfen öğrenme hedefleri ve öğrenci verilerini ekleyin.</p>
         </CardContent>
       </Card>
     );
@@ -243,24 +261,43 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-          <CardTitle className="flex items-center gap-2 font-headline">
-            <Calculator className="h-6 w-6" />
-            Detaylı Analiz
-          </CardTitle>
-          <CardDescription>Sınavın ölçme ve değerlendirme metriklerine göre analizi.</CardDescription>
+      <CardHeader>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <CardTitle className="flex items-center gap-2 font-headline">
+                <Calculator className="h-6 w-6" />
+                Detaylı Analiz
+                </CardTitle>
+                <CardDescription>Sınavın ölçme ve değerlendirme metriklerine göre analizi.</CardDescription>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                 <Select value={selectedBranch} onValueChange={setSelectedBranch} disabled={availableBranches.length === 0}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <div className="flex items-center gap-2">
+                         <Filter className="h-4 w-4 text-muted-foreground" />
+                         <SelectValue placeholder="Şube Filtrele" />
+                        </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Tüm Sınıflar</SelectItem>
+                        {availableBranches.map(branch => (
+                            <SelectItem key={branch} value={branch}>{branch}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Button onClick={handleExportPdf} disabled={isExporting} variant="outline" size="sm">
+                {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                PDF
+                </Button>
+            </div>
         </div>
-        <Button onClick={handleExportPdf} disabled={isExporting} variant="outline" size="sm">
-          {isExporting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="mr-2 h-4 w-4" />
-          )}
-          PDF olarak İndir
-        </Button>
       </CardHeader>
       <CardContent>
+        {!overallStats ? (
+            <p className="text-center text-muted-foreground py-8">
+              Bu şubede analiz için yeterli veri bulunmamaktadır (en az 2 öğrenci gereklidir).
+            </p>
+        ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="overview">Genel Bakış</TabsTrigger>
@@ -269,7 +306,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           </TabsList>
           
           <TabsContent value="overview">
-            <div id="analysis-tab-overview" className="space-y-6 pt-4">
+            <div id="analysis-tab-overview" className="space-y-6 pt-6 bg-background p-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                 <div className="p-4 bg-primary/10 rounded-lg">
                   <p className="text-sm text-muted-foreground">Sınıf Ortalaması</p>
@@ -307,11 +344,12 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           </TabsContent>
 
           <TabsContent value="student-analysis">
-             <div id="analysis-tab-student-analysis" className="w-full overflow-x-auto pt-4">
+             <div id="analysis-tab-student-analysis" className="w-full overflow-x-auto pt-4 bg-background p-4">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Öğrenci</TableHead>
+                    <TableHead>Şube</TableHead>
                     <TableHead className="text-right">Toplam Puan</TableHead>
                     <TableHead className="text-right">Başarı Yüzdesi</TableHead>
                     <TableHead className="text-right">Z-Puanı</TableHead>
@@ -322,6 +360,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
                   {studentAnalyses.map(({ student, totalScore, percentage, zScore, tScore }) => (
                     <TableRow key={student.id}>
                       <TableCell className="font-medium">{student.name}</TableCell>
+                      <TableCell>{student.branch || '-'}</TableCell>
                       <TableCell className="text-right">{totalScore} / {overallStats.totalMaxScore}</TableCell>
                       <TableCell className="text-right font-mono">{percentage.toFixed(2)}%</TableCell>
                        <TableCell className={`text-right font-mono font-semibold ${getScoreColor(zScore || 0, 0)}`}>
@@ -338,7 +377,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           </TabsContent>
           
           <TabsContent value="objective-analysis">
-             <div id="analysis-tab-objective-analysis" className="w-full overflow-x-auto pt-4">
+             <div id="analysis-tab-objective-analysis" className="w-full overflow-x-auto pt-4 bg-background p-4">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -374,6 +413,7 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
             </div>
           </TabsContent>
         </Tabs>
+        )}
       </CardContent>
     </Card>
   );

@@ -24,6 +24,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
     const newStudent: Student = {
       id: `stu-${crypto.randomUUID()}`,
       name: `Öğrenci ${students.length + 1}`,
+      branch: '',
       scores: {},
     };
     setStudents([...students, newStudent]);
@@ -33,8 +34,8 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
     setStudents(students.filter(s => s.id !== id));
   };
 
-  const updateStudentName = (id: string, name: string) => {
-    setStudents(students.map(s => (s.id === id ? { ...s, name } : s)));
+  const updateStudentField = (id: string, field: 'name' | 'branch', value: string) => {
+    setStudents(students.map(s => (s.id === id ? { ...s, [field]: value } : s)));
   };
 
   const updateScore = (studentId: string, objectiveId: string, value: string) => {
@@ -71,13 +72,21 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
         }
 
         const headerRow = json[0];
-        const objectiveHeaders = headerRow.slice(1).map(h => h.split(' (')[0]); // Remove " (X Puan)" part
+        const studentNameHeader = headerRow[0];
+        const branchHeader = headerRow[1];
+        const objectiveHeaders = headerRow.slice(2).map(h => h.split(' (')[0]);
+
+        if (studentNameHeader !== 'Öğrenci Adı' || branchHeader !== 'Şube') {
+            toast({ variant: 'destructive', title: 'Hata', description: 'Excel başlıkları eşleşmiyor. İlk sütun "Öğrenci Adı", ikinci sütun "Şube" olmalıdır.' });
+            return;
+        }
+
 
         const objectiveMap: { [key: string]: string } = {};
         objectiveHeaders.forEach((header, index) => {
             const objective = objectives.find(obj => obj.name.trim() === header.trim());
             if (objective) {
-                objectiveMap[index + 1] = objective.id;
+                objectiveMap[index + 2] = objective.id;
             } else {
                  toast({ variant: 'destructive', title: 'Uyarı', description: `"${header}" başlıklı sütun, tanımlı bir öğrenme hedefiyle eşleşmiyor ve yoksayılacak.` });
             }
@@ -85,6 +94,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
 
         const newStudents: Student[] = json.slice(1).map((row) => {
           const studentName = row[0];
+          const branchName = row[1] || '';
           if(!studentName) return null;
 
           const scores: { [objectiveId: string]: number } = {};
@@ -101,6 +111,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           return {
             id: `stu-import-${crypto.randomUUID()}`,
             name: studentName,
+            branch: branchName,
             scores: scores
           };
         }).filter((s): s is Student => s !== null);
@@ -127,7 +138,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <Users className="h-6 w-6" />
           Öğrenci Veri Girişi
         </CardTitle>
-        <CardDescription>Öğrenci adlarını ve her bir hedef için aldıkları puanı girin veya bir Excel dosyasından içe aktarın.</CardDescription>
+        <CardDescription>Öğrenci adlarını, şubelerini ve her bir hedef için aldıkları puanı girin veya bir Excel dosyasından içe aktarın.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="w-full overflow-x-auto">
@@ -135,6 +146,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[200px] min-w-[150px]">Öğrenci Adı</TableHead>
+                <TableHead className="w-[120px] min-w-[100px]">Şube</TableHead>
                 {objectives.map(obj => (
                   <TableHead key={obj.id} className="text-center min-w-[150px]">
                     {obj.name}
@@ -151,8 +163,17 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                     <Input
                       aria-label={`${student.name} için öğrenci adı`}
                       value={student.name}
-                      onChange={e => updateStudentName(student.id, e.target.value)}
+                      onChange={e => updateStudentField(student.id, 'name', e.target.value)}
                       className="bg-transparent border-none"
+                    />
+                  </TableCell>
+                   <TableCell>
+                    <Input
+                      aria-label={`${student.name} için şube`}
+                      value={student.branch || ''}
+                      onChange={e => updateStudentField(student.id, 'branch', e.target.value)}
+                      className="bg-transparent border-none"
+                      placeholder="Şube Girin"
                     />
                   </TableCell>
                   {objectives.map(obj => (
