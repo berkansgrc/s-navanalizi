@@ -481,8 +481,12 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
                           <TableCell className="text-right font-mono">{objectiveAnalysis.difficulty.toFixed(2)}</TableCell>
                           <TableCell className="text-right font-mono">{objectiveAnalysis.stdDev.toFixed(2)}</TableCell>
                           <TableCell className="text-right font-mono">
-                              {objectiveAnalysis.discrimination !== null ? objectiveAnalysis.discrimination.toFixed(2) : 'N/A'}
-                              <div className='inline-block ml-2'>{getDiscriminationBadge(objectiveAnalysis.discrimination)}</div>
+                            <div className="flex items-center justify-end gap-2">
+                              <span>
+                                {objectiveAnalysis.discrimination !== null ? objectiveAnalysis.discrimination.toFixed(2) : 'N/A'}
+                              </span>
+                              {getDiscriminationBadge(objectiveAnalysis.discrimination)}
+                            </div>
                           </TableCell>
                         </TableRow>
                       </DialogTrigger>
