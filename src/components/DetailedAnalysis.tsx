@@ -151,24 +151,23 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
       return;
     }
     setIsExporting(true);
+    const originalActiveTab = activeTab;
 
     try {
       const pdf = new jsPDF('p', 'mm', 'a4');
       const tabs = ['overview', 'student-analysis', 'objective-analysis'];
-      const currentActiveTab = activeTab;
-
+      
       for (let i = 0; i < tabs.length; i++) {
         const tabId = tabs[i];
         
         // Programmatically switch tab
-        const trigger = document.querySelector(`button[data-radix-collection-item][value=${tabId}]`) as HTMLElement;
-        if(trigger) trigger.click();
+        setActiveTab(tabId);
         
         // Wait for tab content to render - a small timeout helps
-        await new Promise(resolve => setTimeout(resolve, 200));
+        await new Promise(resolve => setTimeout(resolve, 300));
 
-        const contentElement = document.querySelector(`div[data-radix-collection-item][aria-labelledby=radix-\\:R2lajcrb9aqla\\:-trigger-${tabId}]`) as HTMLElement;
         const input = document.getElementById(`analysis-tab-${tabId}`);
+
         if (input) {
           const canvas = await html2canvas(input, {
               scale: 2, // Higher scale for better quality
@@ -180,10 +179,15 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
           const imgWidth = canvas.width;
           const imgHeight = canvas.height;
           const ratio = imgWidth / imgHeight;
-          const newImgWidth = pdfWidth - 20; // with margin
-          const newImgHeight = newImgWidth / ratio;
+          let newImgWidth = pdfWidth - 20; // with margin
+          let newImgHeight = newImgWidth / ratio;
           let position = 10;
-          
+
+           if (newImgHeight > pdfHeight - 20) {
+              newImgHeight = pdfHeight - 20;
+              newImgWidth = newImgHeight * ratio;
+          }
+
           if (i > 0) {
             pdf.addPage();
           }
@@ -197,10 +201,6 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
         description: 'Analiz raporu PDF olarak indirildi.',
       });
 
-      // Restore original tab
-      const originalTrigger = document.querySelector(`button[data-radix-collection-item][value=${currentActiveTab}]`) as HTMLElement;
-      if(originalTrigger) originalTrigger.click();
-
     } catch (error) {
       console.error("PDF oluşturulurken hata:", error);
       toast({
@@ -209,6 +209,8 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
         description: 'PDF raporu oluşturulurken bir sorun oluştu.',
       });
     } finally {
+      // Restore original tab
+      setActiveTab(originalActiveTab);
       setIsExporting(false);
     }
   };
@@ -266,44 +268,46 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
             <TabsTrigger value="objective-analysis">Hedef Analizi</TabsTrigger>
           </TabsList>
           
-          <TabsContent value="overview" className="space-y-6 pt-4" id="analysis-tab-overview">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-              <div className="p-4 bg-primary/10 rounded-lg">
-                <p className="text-sm text-muted-foreground">Sınıf Ortalaması</p>
-                <p className="text-2xl font-bold">{overallStats.average.toFixed(2)}%</p>
+          <TabsContent value="overview">
+            <div id="analysis-tab-overview" className="space-y-6 pt-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div className="p-4 bg-primary/10 rounded-lg">
+                  <p className="text-sm text-muted-foreground">Sınıf Ortalaması</p>
+                  <p className="text-2xl font-bold">{overallStats.average.toFixed(2)}%</p>
+                </div>
+                <div className="p-4 bg-primary/10 rounded-lg">
+                  <p className="text-sm text-muted-foreground">Standart Sapma</p>
+                  <p className="text-2xl font-bold">{overallStats.stdDev.toFixed(2)}</p>
+                </div>
+                <div className="p-4 bg-secondary/50 rounded-lg">
+                  <p className="text-sm text-muted-foreground">Öğrenci Sayısı</p>
+                  <p className="text-2xl font-bold">{students.length}</p>
+                </div>
+                <div className="p-4 bg-secondary/50 rounded-lg">
+                  <p className="text-sm text-muted-foreground">Maksimum Puan</p>
+                  <p className="text-2xl font-bold">{overallStats.totalMaxScore}</p>
+                </div>
               </div>
-              <div className="p-4 bg-primary/10 rounded-lg">
-                <p className="text-sm text-muted-foreground">Standart Sapma</p>
-                <p className="text-2xl font-bold">{overallStats.stdDev.toFixed(2)}</p>
-              </div>
-              <div className="p-4 bg-secondary/50 rounded-lg">
-                <p className="text-sm text-muted-foreground">Öğrenci Sayısı</p>
-                <p className="text-2xl font-bold">{students.length}</p>
-              </div>
-              <div className="p-4 bg-secondary/50 rounded-lg">
-                <p className="text-sm text-muted-foreground">Maksimum Puan</p>
-                <p className="text-2xl font-bold">{overallStats.totalMaxScore}</p>
-              </div>
-            </div>
-            <div>
-              <h4 className="text-lg font-semibold mb-2 text-center">Genel Başarı Dağılımı</h4>
-              <div className="w-full h-80">
-                 <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={scoreDistribution} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
-                      <Legend />
-                      <Bar dataKey="öğrenciSayısı" fill="hsl(var(--primary))" name="Öğrenci Sayısı" />
-                    </BarChart>
-                </ResponsiveContainer>
+              <div>
+                <h4 className="text-lg font-semibold mb-2 text-center">Genel Başarı Dağılımı</h4>
+                <div className="w-full h-80">
+                   <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={scoreDistribution} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="name" />
+                        <YAxis allowDecimals={false} />
+                        <Tooltip />
+                        <Legend />
+                        <Bar dataKey="öğrenciSayısı" fill="hsl(var(--primary))" name="Öğrenci Sayısı" />
+                      </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </div>
           </TabsContent>
 
-          <TabsContent value="student-analysis" id="analysis-tab-student-analysis">
-             <div className="w-full overflow-x-auto pt-4">
+          <TabsContent value="student-analysis">
+             <div id="analysis-tab-student-analysis" className="w-full overflow-x-auto pt-4">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -333,8 +337,8 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
             </div>
           </TabsContent>
           
-          <TabsContent value="objective-analysis" id="analysis-tab-objective-analysis">
-             <div className="w-full overflow-x-auto pt-4">
+          <TabsContent value="objective-analysis">
+             <div id="analysis-tab-objective-analysis" className="w-full overflow-x-auto pt-4">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -374,3 +378,5 @@ export function DetailedAnalysis({ objectives, students }: DetailedAnalysisProps
     </Card>
   );
 }
+
+    
