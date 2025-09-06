@@ -8,8 +8,6 @@ import { PerformanceDashboard } from '@/components/PerformanceDashboard';
 import { ActionPanel } from '@/components/ActionPanel';
 import { DetailedAnalysis } from './DetailedAnalysis';
 
-const MASTERY_THRESHOLD = 70;
-
 const initialObjectives: LearningObjective[] = [
   { id: 'obj-1', name: 'Okuduğunu Anlama', description: 'Yazılı metni anlayabilir ve yorumlayabilir.', maxScore: 20 },
   { id: 'obj-2', name: 'Cebirsel Denklemler', description: 'Lineer ve ikinci dereceden denklemleri çözebilir.', maxScore: 30 },
@@ -70,7 +68,6 @@ export default function KazanımVizyon() {
           <PerformanceDashboard 
             objectives={objectives} 
             students={students} 
-            masteryThreshold={MASTERY_THRESHOLD} 
           />
           <ActionPanel 
             objectives={objectives} 

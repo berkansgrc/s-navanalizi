@@ -7,13 +7,14 @@ import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { BarChart3 } from 'lucide-react';
 
+const MASTERY_THRESHOLD = 70;
+
 interface PerformanceDashboardProps {
   objectives: LearningObjective[];
   students: Student[];
-  masteryThreshold: number;
 }
 
-export function PerformanceDashboard({ objectives, students, masteryThreshold }: PerformanceDashboardProps) {
+export function PerformanceDashboard({ objectives, students }: PerformanceDashboardProps) {
 
   const analysis = useMemo(() => {
     if (students.length === 0 || objectives.length === 0) {
@@ -31,20 +32,20 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
       const masteredCount = objectives.reduce((count, obj) => {
         if(obj.maxScore === 0) return count;
         const scorePercentage = (student.scores[obj.id] || 0) / obj.maxScore * 100;
-        return scorePercentage >= masteryThreshold ? count + 1 : count;
+        return scorePercentage >= MASTERY_THRESHOLD ? count + 1 : count;
       }, 0);
       const masteryPercentage = objectives.length > 0 ? (masteredCount / objectives.length) * 100 : 0;
       return { name: student.name, mastery: Math.round(masteryPercentage) };
     });
 
     return { objectiveAverages, studentMastery };
-  }, [students, objectives, masteryThreshold]);
+  }, [students, objectives]);
 
   const { objectiveAverages, studentMastery } = analysis;
 
   const getProgressColor = (value: number) => {
     if (value < 40) return "bg-red-500";
-    if (value < masteryThreshold) return "bg-yellow-500";
+    if (value < MASTERY_THRESHOLD) return "bg-yellow-500";
     return "bg-green-500";
   };
 
@@ -55,7 +56,7 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
           <BarChart3 className="h-6 w-6" />
           Performans Analizi
         </CardTitle>
-        <CardDescription>Uzmanlık, %{masteryThreshold} ve üzeri başarı için hesaplanır.</CardDescription>
+        <CardDescription>Uzmanlık, %{MASTERY_THRESHOLD} ve üzeri başarı için hesaplanır.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div>

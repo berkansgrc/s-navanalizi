@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Calculator, Download, Filter, Loader2, HelpCircle } from 'lucide-react';
+import { Calculator, Download, Filter, Loader2, HelpCircle, UserCheck, UserX } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { Button } from './ui/button';
@@ -20,7 +20,17 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Separator } from './ui/separator';
 
+const MASTERY_THRESHOLD = 70;
 
 interface DetailedAnalysisProps {
   objectives: LearningObjective[];
@@ -66,6 +76,8 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
   const [isExporting, setIsExporting] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState('all');
   const { toast } = useToast();
+  
+  const [selectedObjective, setSelectedObjective] = useState<ObjectiveStats | null>(null);
 
   useEffect(() => {
     const availableBranches = [...new Set(allStudents.map(s => s.branch).filter(Boolean))];
@@ -186,6 +198,28 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
     };
 
   }, [students, objectives]);
+
+  const objectiveStudentPerformance = useMemo(() => {
+    if (!selectedObjective) return { successful: [], unsuccessful: [] };
+
+    const objective = selectedObjective.objective;
+    const successful: {student: Student, score: number, percentage: number}[] = [];
+    const unsuccessful: {student: Student, score: number, percentage: number}[] = [];
+    
+    students.forEach(student => {
+        const score = student.scores[objective.id] || 0;
+        const percentage = objective.maxScore > 0 ? (score / objective.maxScore) * 100 : 0;
+        const data = { student, score, percentage };
+        if (percentage >= MASTERY_THRESHOLD) {
+            successful.push(data);
+        } else {
+            unsuccessful.push(data);
+        }
+    });
+
+    return { successful, unsuccessful };
+
+  }, [selectedObjective, students]);
 
   const { overallStats, studentAnalyses, objectiveAnalyses, scoreDistribution } = analysis;
   const availableBranches = [...new Set(allStudents.map(s => s.branch).filter(Boolean))] as string[];
@@ -312,153 +346,209 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <CardTitle className="flex items-center gap-2 font-headline">
-                <Calculator className="h-6 w-6" />
-                Detaylı Analiz
-                </CardTitle>
-                <CardDescription>Sınavın ölçme ve değerlendirme metriklerine göre analizi.</CardDescription>
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-                 <Select value={selectedBranch} onValueChange={setSelectedBranch} disabled={availableBranches.length === 0}>
-                    <SelectTrigger className="w-full sm:w-[180px]">
-                        <div className="flex items-center gap-2">
-                         <Filter className="h-4 w-4 text-muted-foreground" />
-                         <SelectValue placeholder="Şube Filtrele" />
-                        </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Tüm Sınıflar</SelectItem>
-                        {availableBranches.map(branch => (
-                            <SelectItem key={branch} value={branch}>{branch}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                <Button onClick={handleExportPdf} disabled={isExporting} variant="outline" size="sm">
-                {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                PDF
-                </Button>
-            </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {!overallStats ? (
-            <p className="text-center text-muted-foreground py-8">
-              Bu şubede analiz için yeterli veri bulunmamaktadır (en az 2 öğrenci gereklidir).
-            </p>
-        ) : (
-        <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">Genel Bakış</TabsTrigger>
-            <TabsTrigger value="student-analysis">Öğrenci Analizi</TabsTrigger>
-            <TabsTrigger value="objective-analysis">Hedef Analizi</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="overview">
-            <div id="analysis-tab-overview" className="space-y-6 pt-6 bg-background p-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <StatCard title="Sınıf Ortalaması" value={`${overallStats.average.toFixed(2)}%`} tooltip="Tüm öğrencilerin başarı yüzdelerinin ortalaması." />
-                    <StatCard title="Standart Sapma" value={overallStats.stdDev.toFixed(2)} tooltip="Puanların ortalamadan ne kadar saptığını gösterir. Düşük olması sınıfın homojen olduğunu gösterir." />
-                    <StatCard title="Test Güvenirliği (KR-20)" value={overallStats.kr20 !== null ? overallStats.kr20.toFixed(2) : 'N/A'} tooltip="Testin iç tutarlılığını ölçer. 0.70 ve üzeri genellikle iyi kabul edilir." />
-                    <StatCard title="Ortalama Güçlük" value={overallStats.averageDifficulty.toFixed(2)} tooltip="Testin genel zorluk seviyesi. 0.50 civarı orta zorlukta bir test olduğunu gösterir." />
-                    <StatCard title="Öğrenci Sayısı" value={students.length.toString()} />
-                    <StatCard title="Madde Sayısı" value={overallStats.objectiveCount.toString()} />
-                    <StatCard title="En Yüksek Puan" value={`${overallStats.highestScore} / ${overallStats.totalMaxScore}`} valueColor="text-green-600" />
-                    <StatCard title="En Düşük Puan" value={`${overallStats.lowestScore} / ${overallStats.totalMaxScore}`} valueColor="text-red-600" />
-                </div>
+    <Dialog>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h4 className="text-lg font-semibold mb-2 text-center">Genel Başarı Dağılımı</h4>
-                <div className="w-full h-80">
-                   <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={scoreDistribution} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis allowDecimals={false} />
-                        <Tooltip />
-                        <Legend />
-                        <Bar dataKey="öğrenciSayısı" fill="hsl(var(--primary))" name="Öğrenci Sayısı" />
-                      </BarChart>
-                  </ResponsiveContainer>
+                  <CardTitle className="flex items-center gap-2 font-headline">
+                  <Calculator className="h-6 w-6" />
+                  Detaylı Analiz
+                  </CardTitle>
+                  <CardDescription>Sınavın ölçme ve değerlendirme metriklerine göre analizi.</CardDescription>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                   <Select value={selectedBranch} onValueChange={setSelectedBranch} disabled={availableBranches.length === 0}>
+                      <SelectTrigger className="w-full sm:w-[180px]">
+                          <div className="flex items-center gap-2">
+                           <Filter className="h-4 w-4 text-muted-foreground" />
+                           <SelectValue placeholder="Şube Filtrele" />
+                          </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                          <SelectItem value="all">Tüm Sınıflar</SelectItem>
+                          {availableBranches.map(branch => (
+                              <SelectItem key={branch} value={branch}>{branch}</SelectItem>
+                          ))}
+                      </SelectContent>
+                  </Select>
+                  <Button onClick={handleExportPdf} disabled={isExporting} variant="outline" size="sm">
+                  {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  PDF
+                  </Button>
+              </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!overallStats ? (
+              <p className="text-center text-muted-foreground py-8">
+                Bu şubede analiz için yeterli veri bulunmamaktadır (en az 2 öğrenci gereklidir).
+              </p>
+          ) : (
+          <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="overview">Genel Bakış</TabsTrigger>
+              <TabsTrigger value="student-analysis">Öğrenci Analizi</TabsTrigger>
+              <TabsTrigger value="objective-analysis">Hedef Analizi</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="overview">
+              <div id="analysis-tab-overview" className="space-y-6 pt-6 bg-background p-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <StatCard title="Sınıf Ortalaması" value={`${overallStats.average.toFixed(2)}%`} tooltip="Tüm öğrencilerin başarı yüzdelerinin ortalaması." />
+                      <StatCard title="Standart Sapma" value={overallStats.stdDev.toFixed(2)} tooltip="Puanların ortalamadan ne kadar saptığını gösterir. Düşük olması sınıfın homojen olduğunu gösterir." />
+                      <StatCard title="Test Güvenirliği (KR-20)" value={overallStats.kr20 !== null ? overallStats.kr20.toFixed(2) : 'N/A'} tooltip="Testin iç tutarlılığını ölçer. 0.70 ve üzeri genellikle iyi kabul edilir." />
+                      <StatCard title="Ortalama Güçlük" value={overallStats.averageDifficulty.toFixed(2)} tooltip="Testin genel zorluk seviyesi. 0.50 civarı orta zorlukta bir test olduğunu gösterir." />
+                      <StatCard title="Öğrenci Sayısı" value={students.length.toString()} />
+                      <StatCard title="Madde Sayısı" value={overallStats.objectiveCount.toString()} />
+                      <StatCard title="En Yüksek Puan" value={`${overallStats.highestScore} / ${overallStats.totalMaxScore}`} valueColor="text-green-600" />
+                      <StatCard title="En Düşük Puan" value={`${overallStats.lowestScore} / ${overallStats.totalMaxScore}`} valueColor="text-red-600" />
+                  </div>
+                <div>
+                  <h4 className="text-lg font-semibold mb-2 text-center">Genel Başarı Dağılımı</h4>
+                  <div className="w-full h-80">
+                     <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={scoreDistribution} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="name" />
+                          <YAxis allowDecimals={false} />
+                          <Tooltip />
+                          <Legend />
+                          <Bar dataKey="öğrenciSayısı" fill="hsl(var(--primary))" name="Öğrenci Sayısı" />
+                        </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               </div>
-            </div>
-          </TabsContent>
+            </TabsContent>
 
-          <TabsContent value="student-analysis">
-             <div id="analysis-tab-student-analysis" className="w-full overflow-x-auto pt-4 bg-background p-4">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Öğrenci</TableHead>
-                    <TableHead>Şube</TableHead>
-                    <TableHead className="text-right">Toplam Puan</TableHead>
-                    <TableHead className="text-right">Başarı Yüzdesi</TableHead>
-                    <TableHead className="text-right">Z-Puanı</TableHead>
-                    <TableHead className="text-right">T-Puanı</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {studentAnalyses.map(({ student, totalScore, percentage, zScore, tScore }) => (
-                    <TableRow key={student.id}>
-                      <TableCell className="font-medium">{student.name}</TableCell>
-                      <TableCell>{student.branch || '-'}</TableCell>
-                      <TableCell className="text-right">{totalScore} / {overallStats.totalMaxScore}</TableCell>
-                      <TableCell className="text-right font-mono">{percentage.toFixed(2)}%</TableCell>
-                       <TableCell className={`text-right font-mono font-semibold ${getScoreColor(zScore || 0, 0)}`}>
-                        {zScore !== null ? zScore.toFixed(2) : 'N/A'}
-                      </TableCell>
-                      <TableCell className="text-right font-mono font-semibold">
-                        {tScore !== null ? tScore.toFixed(2) : 'N/A'}
-                      </TableCell>
+            <TabsContent value="student-analysis">
+               <div id="analysis-tab-student-analysis" className="w-full overflow-x-auto pt-4 bg-background p-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Öğrenci</TableHead>
+                      <TableHead>Şube</TableHead>
+                      <TableHead className="text-right">Toplam Puan</TableHead>
+                      <TableHead className="text-right">Başarı Yüzdesi</TableHead>
+                      <TableHead className="text-right">Z-Puanı</TableHead>
+                      <TableHead className="text-right">T-Puanı</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </TabsContent>
-          
-          <TabsContent value="objective-analysis">
-             <div id="analysis-tab-objective-analysis" className="w-full overflow-x-auto pt-4 bg-background p-4">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[30%]">Öğrenme Hedefi</TableHead>
-                    <TableHead>Ortalama Başarı</TableHead>
-                    <TableHead className="text-right">Madde Güçlüğü (Pj)</TableHead>
-                    <TableHead className="text-right">Standart Sapma</TableHead>
-                    <TableHead className="text-right">Ayırt Edicilik (r-jx)</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {objectiveAnalyses.map(({ objective, average, stdDev, difficulty, discrimination }) => (
-                    <TableRow key={objective.id}>
-                      <TableCell className="font-medium">{objective.name}</TableCell>
-                      <TableCell>
-                         <div className="flex items-center gap-2">
-                           <Progress value={difficulty * 100} indicatorClassName={getProgressColor(difficulty * 100)} className="h-2 w-24" />
-                           <span className="text-muted-foreground font-mono">{(difficulty * 100).toFixed(1)}%</span>
-                         </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono">{difficulty.toFixed(2)}</TableCell>
-                      <TableCell className="text-right font-mono">{stdDev.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                              <span className="font-mono">{discrimination !== null ? discrimination.toFixed(2) : 'N/A'}</span>
-                              {getDiscriminationBadge(discrimination)}
-                          </div>
-                      </TableCell>
+                  </TableHeader>
+                  <TableBody>
+                    {studentAnalyses.map(({ student, totalScore, percentage, zScore, tScore }) => (
+                      <TableRow key={student.id}>
+                        <TableCell className="font-medium">{student.name}</TableCell>
+                        <TableCell>{student.branch || '-'}</TableCell>
+                        <TableCell className="text-right">{totalScore} / {overallStats.totalMaxScore}</TableCell>
+                        <TableCell className="text-right font-mono">{percentage.toFixed(2)}%</TableCell>
+                         <TableCell className={`text-right font-mono font-semibold ${getScoreColor(zScore || 0, 0)}`}>
+                          {zScore !== null ? zScore.toFixed(2) : 'N/A'}
+                        </TableCell>
+                        <TableCell className="text-right font-mono font-semibold">
+                          {tScore !== null ? tScore.toFixed(2) : 'N/A'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="objective-analysis">
+               <div id="analysis-tab-objective-analysis" className="w-full overflow-x-auto pt-4 bg-background p-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[30%]">Öğrenme Hedefi</TableHead>
+                      <TableHead>Ortalama Başarı</TableHead>
+                      <TableHead className="text-right">Madde Güçlüğü (Pj)</TableHead>
+                      <TableHead className="text-right">Standart Sapma</TableHead>
+                      <TableHead className="text-right">Ayırt Edicilik (r-jx)</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {objectiveAnalyses.map((objectiveAnalysis) => (
+                      <DialogTrigger key={objectiveAnalysis.objective.id} asChild>
+                        <TableRow className="cursor-pointer" onClick={() => setSelectedObjective(objectiveAnalysis)}>
+                          <TableCell className="font-medium">{objectiveAnalysis.objective.name}</TableCell>
+                          <TableCell>
+                             <div className="flex items-center gap-2">
+                               <Progress value={objectiveAnalysis.difficulty * 100} indicatorClassName={getProgressColor(objectiveAnalysis.difficulty * 100)} className="h-2 w-24" />
+                               <span className="text-muted-foreground font-mono">{(objectiveAnalysis.difficulty * 100).toFixed(1)}%</span>
+                             </div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{objectiveAnalysis.difficulty.toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-mono">{objectiveAnalysis.stdDev.toFixed(2)}</TableCell>
+                          <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                  <span className="font-mono">{objectiveAnalysis.discrimination !== null ? objectiveAnalysis.discrimination.toFixed(2) : 'N/A'}</span>
+                                  {getDiscriminationBadge(objectiveAnalysis.discrimination)}
+                              </div>
+                          </TableCell>
+                        </TableRow>
+                      </DialogTrigger>
+                    ))}
+                  </TableBody>
+                </Table>
+                <p className="text-xs text-muted-foreground mt-2 text-center">Öğrencilerin hedefe göre başarı durumunu görmek için bir satıra tıklayın.</p>
+              </div>
+            </TabsContent>
+          </Tabs>
+          )}
+        </CardContent>
+      </Card>
+       {selectedObjective && (
+        <DialogContent className="max-w-xl">
+            <DialogHeader>
+                <DialogTitle>{selectedObjective.objective.name}</DialogTitle>
+                <DialogDescription>
+                    {selectedObjective.objective.description || 'Bu hedefe özel bir açıklama bulunmamaktadır.'}
+                    <br />
+                    Uzmanlık eşiği: %{MASTERY_THRESHOLD}
+                </DialogDescription>
+            </DialogHeader>
+            <Separator />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 max-h-[60vh] overflow-y-auto p-2">
+                <div>
+                    <h3 className="flex items-center gap-2 font-semibold mb-3">
+                        <UserCheck className="h-5 w-5 text-green-600"/>
+                        Başarılı Öğrenciler ({objectiveStudentPerformance.successful.length})
+                    </h3>
+                    <ul className="space-y-2">
+                        {objectiveStudentPerformance.successful.length > 0 ? (
+                            objectiveStudentPerformance.successful.map(({student, score, percentage}) => (
+                                <li key={student.id} className="flex justify-between items-center text-sm p-2 rounded-md bg-secondary/50">
+                                    <span>{student.name} ({student.branch})</span>
+                                    <span className="font-mono font-semibold">{score}/{selectedObjective.objective.maxScore} (%{percentage.toFixed(0)})</span>
+                                </li>
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">Bu hedefte başarılı öğrenci bulunmamaktadır.</p>
+                        )}
+                    </ul>
+                </div>
+                <div>
+                    <h3 className="flex items-center gap-2 font-semibold mb-3">
+                        <UserX className="h-5 w-5 text-red-600"/>
+                        Başarısız Öğrenciler ({objectiveStudentPerformance.unsuccessful.length})
+                    </h3>
+                    <ul className="space-y-2">
+                        {objectiveStudentPerformance.unsuccessful.length > 0 ? (
+                            objectiveStudentPerformance.unsuccessful.map(({student, score, percentage}) => (
+                                <li key={student.id} className="flex justify-between items-center text-sm p-2 rounded-md bg-secondary/50">
+                                    <span>{student.name} ({student.branch})</span>
+                                    <span className="font-mono font-semibold">{score}/{selectedObjective.objective.maxScore} (%{percentage.toFixed(0)})</span>
+                                </li>
+                            ))
+                        ) : (
+                             <p className="text-sm text-muted-foreground text-center py-4">Tüm öğrenciler bu hedefte başarılı.</p>
+                        )}
+                    </ul>
+                </div>
             </div>
-          </TabsContent>
-        </Tabs>
-        )}
-      </CardContent>
-    </Card>
+        </DialogContent>
+       )}
+    </Dialog>
   );
 }
