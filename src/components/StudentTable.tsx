@@ -71,11 +71,11 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
         }
 
         const headerRow = json[0];
-        const objectiveHeaders = headerRow.slice(1);
+        const objectiveHeaders = headerRow.slice(1).map(h => h.split(' (')[0]); // Remove " (X Puan)" part
 
         const objectiveMap: { [key: string]: string } = {};
         objectiveHeaders.forEach((header, index) => {
-            const objective = objectives.find(obj => obj.name === header);
+            const objective = objectives.find(obj => obj.name.trim() === header.trim());
             if (objective) {
                 objectiveMap[index + 1] = objective.id;
             } else {

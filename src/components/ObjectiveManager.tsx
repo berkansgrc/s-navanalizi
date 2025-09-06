@@ -68,7 +68,7 @@ export function ObjectiveManager({ objectives, setObjectives }: ObjectiveManager
       return;
     }
 
-    const headers = ['Öğrenci Adı', ...objectives.map(obj => obj.name)];
+    const headers = ['Öğrenci Adı', ...objectives.map(obj => `${obj.name} (${obj.maxScore} Puan)`)];
     const worksheet = XLSX.utils.aoa_to_sheet([headers]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Öğrenci Notları');

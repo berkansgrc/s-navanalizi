@@ -6,20 +6,23 @@ import { ObjectiveManager } from '@/components/ObjectiveManager';
 import { StudentTable } from '@/components/StudentTable';
 import { PerformanceDashboard } from '@/components/PerformanceDashboard';
 import { ActionPanel } from '@/components/ActionPanel';
+import { DetailedAnalysis } from './DetailedAnalysis';
 
 const MASTERY_THRESHOLD = 70;
 
 const initialObjectives: LearningObjective[] = [
-  { id: 'obj-1', name: 'Okuduğunu Anlama', description: 'Yazılı metni anlayabilir ve yorumlayabilir.', maxScore: 100 },
-  { id: 'obj-2', name: 'Cebirsel Denklemler', description: 'Lineer ve ikinci dereceden denklemleri çözebilir.', maxScore: 100 },
-  { id: 'obj-3', name: 'Tarihsel Analiz', description: 'Tarihsel olayları ve kaynakları analiz edebilir.', maxScore: 100 },
+  { id: 'obj-1', name: 'Okuduğunu Anlama', description: 'Yazılı metni anlayabilir ve yorumlayabilir.', maxScore: 20 },
+  { id: 'obj-2', name: 'Cebirsel Denklemler', description: 'Lineer ve ikinci dereceden denklemleri çözebilir.', maxScore: 30 },
+  { id: 'obj-3', name: 'Tarihsel Analiz', description: 'Tarihsel olayları ve kaynakları analiz edebilir.', maxScore: 25 },
+  { id: 'obj-4', name: 'Fotosentez Süreci', description: 'Fotosentezin adımlarını ve önemini açıklayabilir.', maxScore: 25 },
 ];
 
 const initialStudents: Student[] = [
-  { id: 'stu-1', name: 'Ayşe', scores: { 'obj-1': 80, 'obj-2': 50, 'obj-3': 60 } },
-  { id: 'stu-2', name: 'Barış', scores: { 'obj-1': 60, 'obj-2': 40, 'obj-3': 50 } },
-  { id: 'stu-3', name: 'Cem', scores: { 'obj-1': 90, 'obj-2': 30, 'obj-3': 70 } },
-  { id: 'stu-4', name: 'Deniz', scores: { 'obj-1': 70, 'obj-2': 40, 'obj-3': 70 } },
+  { id: 'stu-1', name: 'Ayşe Yılmaz', scores: { 'obj-1': 18, 'obj-2': 25, 'obj-3': 20, 'obj-4': 22 } },
+  { id: 'stu-2', name: 'Barış Kaya', scores: { 'obj-1': 15, 'obj-2': 18, 'obj-3': 22, 'obj-4': 19 } },
+  { id: 'stu-3', name: 'Cem Demir', scores: { 'obj-1': 20, 'obj-2': 15, 'obj-3': 18, 'obj-4': 15 } },
+  { id: 'stu-4', name: 'Deniz Arslan', scores: { 'obj-1': 12, 'obj-2': 28, 'obj-3': 24, 'obj-4': 23 } },
+  { id: 'stu-5', name: 'Elif Şahin', scores: { 'obj-1': 16, 'obj-2': 22, 'obj-3': 19, 'obj-4': 21 } },
 ];
 
 
@@ -62,6 +65,9 @@ export default function KazanımVizyon() {
           <ActionPanel objectives={learningObjectives} students={students} />
         </div>
       </div>
+      
+      <DetailedAnalysis objectives={learningObjectives} students={students} />
+
     </div>
   );
 }
