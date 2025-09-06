@@ -21,14 +21,17 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
     }
 
     const objectiveAverages = objectives.map(obj => {
-      const scores = students.map(s => s.scores[obj.id] || 0).filter(score => score !== undefined);
+      if(obj.questionCount === 0) return { name: obj.name, average: 0 };
+      const scores = students.map(s => (s.scores[obj.id] || 0) / obj.questionCount * 100);
       const average = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
       return { name: obj.name, average: Math.round(average) };
     });
 
     const studentMastery = students.map(student => {
       const masteredCount = objectives.reduce((count, obj) => {
-        return (student.scores[obj.id] || 0) >= masteryThreshold ? count + 1 : count;
+        if(obj.questionCount === 0) return count;
+        const scorePercentage = (student.scores[obj.id] || 0) / obj.questionCount * 100;
+        return scorePercentage >= masteryThreshold ? count + 1 : count;
       }, 0);
       const masteryPercentage = objectives.length > 0 ? (masteredCount / objectives.length) * 100 : 0;
       return { name: student.name, mastery: Math.round(masteryPercentage) };
@@ -40,9 +43,9 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
   const { objectiveAverages, studentMastery } = analysis;
 
   const getProgressColor = (value: number) => {
-    if (value < 40) return "bg-destructive";
-    if (value < masteryThreshold) return "bg-yellow-500"; // Using a specific color as there's no "warning" in theme
-    return "bg-green-500"; // Using a specific color as there's no "success" in theme
+    if (value < 40) return "bg-red-500";
+    if (value < masteryThreshold) return "bg-yellow-500";
+    return "bg-green-500";
   };
 
   return (
@@ -52,7 +55,7 @@ export function PerformanceDashboard({ objectives, students, masteryThreshold }:
           <BarChart3 className="h-6 w-6" />
           Performans Analizi
         </CardTitle>
-        <CardDescription>Uzmanlık, {masteryThreshold} ve üzeri puanlar için hesaplanır.</CardDescription>
+        <CardDescription>Uzmanlık, %{masteryThreshold} ve üzeri başarı için hesaplanır.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div>

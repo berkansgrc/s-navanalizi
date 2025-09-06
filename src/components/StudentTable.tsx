@@ -37,11 +37,15 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
     setStudents(students.map(s => (s.id === id ? { ...s, name } : s)));
   };
 
-  const updateScore = (studentId: string, objectiveId: string, score: string) => {
-    const newScore = parseInt(score, 10);
+  const updateScore = (studentId: string, objectiveId: string, value: string) => {
+    const objective = objectives.find(obj => obj.id === objectiveId);
+    if (!objective) return;
+
+    const correctAnswers = parseInt(value, 10);
+
     setStudents(students.map(s => {
       if (s.id === studentId) {
-        const updatedScores = { ...s.scores, [objectiveId]: isNaN(newScore) ? 0 : Math.max(0, Math.min(100, newScore)) };
+        const updatedScores = { ...s.scores, [objectiveId]: isNaN(correctAnswers) ? 0 : Math.max(0, Math.min(objective.questionCount, correctAnswers)) };
         return { ...s, scores: updatedScores };
       }
       return s;
@@ -67,7 +71,6 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
         }
 
         const headerRow = json[0];
-        const studentNameHeader = headerRow[0];
         const objectiveHeaders = headerRow.slice(1);
 
         const objectiveMap: { [key: string]: string } = {};
@@ -75,17 +78,24 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
             const objective = objectives.find(obj => obj.name === header);
             if (objective) {
                 objectiveMap[index + 1] = objective.id;
+            } else {
+                 toast({ variant: 'destructive', title: 'Uyarı', description: `"${header}" başlıklı sütun, tanımlı bir öğrenme hedefiyle eşleşmiyor ve yoksayılacak.` });
             }
         });
 
-        const newStudents: Student[] = json.slice(1).map((row, rowIndex) => {
+        const newStudents: Student[] = json.slice(1).map((row) => {
           const studentName = row[0];
           if(!studentName) return null;
 
           const scores: { [objectiveId: string]: number } = {};
           Object.entries(objectiveMap).forEach(([colIndex, objId]) => {
-            const score = row[parseInt(colIndex, 10)];
-            scores[objId] = (score !== undefined && score !== null) ? Math.max(0, Math.min(100, Number(score))) : 0;
+            const objective = objectives.find(obj => obj.id === objId);
+            const rawScore = row[parseInt(colIndex, 10)];
+            let finalScore = 0;
+            if (objective && rawScore !== undefined && rawScore !== null) {
+                finalScore = Math.max(0, Math.min(objective.questionCount, Number(rawScore)));
+            }
+            scores[objId] = finalScore;
           });
 
           return {
@@ -102,7 +112,6 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
         console.error("Dosya okunurken hata oluştu:", error);
         toast({ variant: 'destructive', title: 'Hata', description: 'Excel dosyası işlenirken bir hata oluştu. Lütfen dosya formatını kontrol edin.' });
       } finally {
-        // Reset file input
         if(fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -118,7 +127,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <Users className="h-6 w-6" />
           Öğrenci Veri Girişi
         </CardTitle>
-        <CardDescription>Öğrenci adlarını ve her bir hedef için puanlarını (0-100) girin veya bir Excel dosyasından içe aktarın.</CardDescription>
+        <CardDescription>Öğrenci adlarını ve her bir hedef için doğru sayılarını girin veya bir Excel dosyasından içe aktarın.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="w-full overflow-x-auto">
@@ -127,7 +136,10 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
               <TableRow>
                 <TableHead className="w-[200px] min-w-[150px]">Öğrenci Adı</TableHead>
                 {objectives.map(obj => (
-                  <TableHead key={obj.id} className="text-center min-w-[120px]">{obj.name}</TableHead>
+                  <TableHead key={obj.id} className="text-center min-w-[150px]">
+                    {obj.name}
+                    <span className="font-normal text-muted-foreground ml-2">({obj.questionCount} soru)</span>
+                  </TableHead>
                 ))}
                 <TableHead className="w-[50px] text-right">Eylemler</TableHead>
               </TableRow>
@@ -146,13 +158,14 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
                   {objectives.map(obj => (
                     <TableCell key={obj.id} className="text-center">
                       <Input
-                        aria-label={`${student.name} öğrencisinin ${obj.name} hedefi için puanı`}
+                        aria-label={`${student.name} öğrencisinin ${obj.name} hedefi için doğru sayısı`}
                         type="number"
                         min="0"
-                        max="100"
+                        max={obj.questionCount}
                         value={student.scores[obj.id] ?? ''}
                         onChange={e => updateScore(student.id, obj.id, e.target.value)}
-                        className="w-20 mx-auto text-center"
+                        className="w-24 mx-auto text-center"
+                        placeholder="Doğru S."
                       />
                     </TableCell>
                   ))}
@@ -167,7 +180,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           </Table>
         </div>
         {students.length === 0 && (
-          <p className="text-center text-muted-foreground py-8">Henüz öğrenci eklenmedi. Bir tane eklemek için aşağıya tıklayın.</p>
+          <p className="text-center text-muted-foreground py-8">Henüz öğrenci eklenmedi.</p>
         )}
       </CardContent>
       <CardFooter className="gap-2">
@@ -175,7 +188,7 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <PlusCircle className="mr-2 h-4 w-4" /> Öğrenci Ekle
         </Button>
         <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-          <FileUp className="mr-2 h-4 w-4" /> Excel'den İçe Aktar
+          <FileUp className="mr-2 h-4 w-4" /> Excel'den Veri Yükle
         </Button>
         <input
           type="file"

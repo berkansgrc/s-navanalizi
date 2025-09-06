@@ -26,7 +26,8 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
       name: s.name,
       scores: objectives.map(obj => ({
         objective: obj.name,
-        score: s.scores[obj.id] || 0
+        // Calculate percentage score before sending to AI
+        score: obj.questionCount > 0 ? Math.round(((s.scores[obj.id] || 0) / obj.questionCount) * 100) : 0
       }))
     })));
     const learningObjectives = JSON.stringify(objectives.map(o => o.name));
@@ -42,7 +43,10 @@ export function ActionPanel({ objectives, students }: ActionPanelProps) {
   };
 
   const handleExport = () => {
-    const data = { learningObjectives: objectives, students };
+    const data = { 
+      learningObjectives: objectives.map(({id, name, description, questionCount}) => ({id, name, description, questionCount})), 
+      students 
+    };
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(data, null, 2))}`;
     const link = document.createElement('a');
     link.href = jsonString;
