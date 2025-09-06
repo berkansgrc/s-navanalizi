@@ -1,0 +1,67 @@
+"use client";
+
+import { useState } from 'react';
+import type { LearningObjective, Student } from '@/lib/types';
+import { ObjectiveManager } from '@/components/ObjectiveManager';
+import { StudentTable } from '@/components/StudentTable';
+import { PerformanceDashboard } from '@/components/PerformanceDashboard';
+import { ActionPanel } from '@/components/ActionPanel';
+
+const MASTERY_THRESHOLD = 70;
+
+const initialObjectives: LearningObjective[] = [
+  { id: 'obj-1', name: 'Reading Comprehension', description: 'Can understand and interpret written text.' },
+  { id: 'obj-2', name: 'Algebraic Equations', description: 'Can solve linear and quadratic equations.' },
+  { id: 'obj-3', name: 'Historical Analysis', description: 'Can analyze historical events and sources.' },
+];
+
+const initialStudents: Student[] = [
+  { id: 'stu-1', name: 'Alice', scores: { 'obj-1': 85, 'obj-2': 90, 'obj-3': 78 } },
+  { id: 'stu-2', name: 'Bob', scores: { 'obj-1': 60, 'obj-2': 75, 'obj-3': 65 } },
+  { id: 'stu-3', name: 'Charlie', scores: { 'obj-1': 95, 'obj-2': 68, 'obj-3': 88 } },
+  { id: 'stu-4', name: 'Diana', scores: { 'obj-1': 72, 'obj-2': 82, 'obj-3': 70 } },
+];
+
+
+export default function KazanımVizyon() {
+  const [learningObjectives, setLearningObjectives] = useState<LearningObjective[]>(initialObjectives);
+  const [students, setStudents] = useState<Student[]>(initialStudents);
+
+  const handleSetObjectives = (objectives: LearningObjective[]) => {
+    setLearningObjectives(objectives);
+    // When an objective is deleted, also remove scores for it from all students
+    setStudents(prevStudents => {
+      return prevStudents.map(student => {
+        const newScores: { [objectiveId: string]: number } = {};
+        objectives.forEach(obj => {
+          if (student.scores[obj.id] !== undefined) {
+            newScores[obj.id] = student.scores[obj.id];
+          }
+        });
+        return { ...student, scores: newScores };
+      });
+    });
+  };
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="font-headline text-3xl md:text-4xl font-bold text-slate-800">KazanımVizyon</h1>
+          <p className="text-muted-foreground">Student Performance Analysis Tool</p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-8">
+          <ObjectiveManager objectives={learningObjectives} setObjectives={handleSetObjectives} />
+          <StudentTable objectives={learningObjectives} students={students} setStudents={setStudents} />
+        </div>
+        <div className="lg:col-span-1 space-y-8">
+          <PerformanceDashboard objectives={learningObjectives} students={students} masteryThreshold={MASTERY_THRESHOLD} />
+          <ActionPanel objectives={learningObjectives} students={students} />
+        </div>
+      </div>
+    </div>
+  );
+}
