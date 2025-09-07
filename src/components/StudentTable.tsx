@@ -204,11 +204,11 @@ export function StudentTable({ objectives, students, setStudents }: StudentTable
           <p className="text-center text-muted-foreground py-8">Henüz öğrenci eklenmedi.</p>
         )}
       </CardContent>
-      <CardFooter className="gap-2">
-        <Button onClick={addStudent}>
+      <CardFooter className="flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <Button onClick={addStudent} className="w-full sm:w-auto">
           <PlusCircle className="mr-2 h-4 w-4" /> Öğrenci Ekle
         </Button>
-        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+        <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="w-full sm:w-auto">
           <FileUp className="mr-2 h-4 w-4" /> Excel'den Veri Yükle
         </Button>
         <input

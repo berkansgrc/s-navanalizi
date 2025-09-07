@@ -386,7 +386,7 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
               </p>
           ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto sm:h-10">
               <TabsTrigger value="overview">Genel Bakış</TabsTrigger>
               <TabsTrigger value="student-analysis">Öğrenci Analizi</TabsTrigger>
               <TabsTrigger value="objective-analysis">Hedef Analizi</TabsTrigger>
@@ -481,9 +481,9 @@ export function DetailedAnalysis({ objectives, students: allStudents }: Detailed
                           <TableCell className="text-right font-mono">{objectiveAnalysis.difficulty.toFixed(2)}</TableCell>
                           <TableCell className="text-right font-mono">{objectiveAnalysis.stdDev.toFixed(2)}</TableCell>
                           <TableCell className="text-right font-mono">
-                                {objectiveAnalysis.discrimination !== null ? objectiveAnalysis.discrimination.toFixed(2) : 'N/A'}
-                                {' '}
-                                {getDiscriminationBadge(objectiveAnalysis.discrimination)}
+                            {objectiveAnalysis.discrimination !== null ? objectiveAnalysis.discrimination.toFixed(2) : 'N/A'}
+                            {' '}
+                            {getDiscriminationBadge(objectiveAnalysis.discrimination)}
                           </TableCell>
                         </TableRow>
                       </DialogTrigger>
